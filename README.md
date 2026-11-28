@@ -4,9 +4,23 @@
 
 ## 环境准备
 
-1. `pip install -r requirements.txt`
+1. `pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple`
 2. 复制 `.env.example` 为 `.env`，按需填写环境与凭据
 3. 按环境修改 `config/env/<env>.yaml` 中的接口地址与账号
+
+## 下载源约定（国内优先）
+
+后续所有依赖/工具下载默认走国内镜像，避免境外源超时：
+
+| 下载内容 | 默认源 | 覆盖方式 |
+|---|---|---|
+| Python 依赖 | 清华 PyPI（`pypi.tuna.tsinghua.edu.cn`） | `pip install -i <源>`；Docker 构建用 `--build-arg PIP_INDEX_URL=<源>` |
+| Jenkins 插件 | 清华 Jenkins 镜像（`docker/jenkins/plugins.lock` 中逐条 URL） | 重新生成 lock 文件 |
+| Allure CLI | 阿里云 Maven（`maven.aliyun.com`） | 修改 `docker/jenkins/Dockerfile` 的 `ALLURE_VERSION` 或 URL |
+| Docker 基础镜像 | 本机 `registry-mirrors`（见 [docker/daemon.json.example](docker/daemon.json.example)） | 修改 Docker Desktop → Docker Engine 的 `registry-mirrors` |
+| npm 包（如 `allure-commandline`） | npmmirror（`registry.npmmirror.com`） | `npm install --registry=<源>` |
+
+> 例外：文档中出现的官方源地址仅作为排障/覆盖示例，不代表默认下载路径。
 
 ## 执行
 

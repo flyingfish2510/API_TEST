@@ -45,12 +45,8 @@ if (job == null) {
 }
 job.setDescription('API_TEST 接口自动化（Docker Compose）')
 job.setDefinition(new CpsFlowDefinition(pipelineScript, true))
+// 不再使用作业级参数：改为构建内 input 步骤选参数，作业页显示「Build Now」
 job.removeProperty(ParametersDefinitionProperty.class)
-job.addProperty(new ParametersDefinitionProperty(
-        new ChoiceParameterDefinition('ENV', ['test', 'uat'] as String[], '执行环境'),
-        new ChoiceParameterDefinition('CASE_TYPE', ['all', 'api', 'scenario'] as String[], '用例类型'),
-        new StringParameterDefinition('CASE', '', '指定接口/链路（逗号分隔，可留空）')
-))
 job.save()
 
 println "[init] API_TEST 作业已就绪，管理员: ${adminUser}"
@@ -69,3 +65,10 @@ try {
 } catch (Throwable t) {
     println "[init] Allure 工具配置失败: ${t}"
 }
+
+// ---------- 4. 首页运行入口 + 作业说明 ----------
+instance.setSystemMessage('<div style="padding:8px 0;font-size:15px">API_TEST 接口自动化 &nbsp;▶&nbsp; <a href="/job/API_TEST/" style="font-weight:bold">运行（点 Build Now 后选择参数）</a></div>')
+job.setDescription('运行方式：点击左侧「Build Now」，在构建页选择 ENV / CASE_TYPE / CASE 后点「开始执行」。结果查看：Test Result（JUnit）与 Allure Report。')
+job.save()
+instance.save()
+println '[init] 已设置首页运行入口与作业说明'

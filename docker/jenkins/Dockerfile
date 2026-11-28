@@ -31,6 +31,8 @@ COPY docker/jenkins/plugins.lock /tmp/plugins.lock
 RUN set -eux; \
     mkdir -p /usr/share/jenkins/ref/plugins; \
     while IFS='|' read -r name version url; do \
+        name=$(printf '%s' "$name" | tr -d '\r'); \
+        url=$(printf '%s' "$url" | tr -d '\r'); \
         case "$name" in ''|'#'*) continue ;; esac; \
         echo "fetching ${name}:${version}"; \
         curl -fsSL --retry 3 --connect-timeout 10 --max-time 300 "$url" \

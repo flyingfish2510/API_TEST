@@ -28,6 +28,28 @@ pipeline {
     }
 
     stages {
+        stage('Select Parameters') {
+            steps {
+                script {
+                    // 点击 Build Now 后在此弹出参数表单，选择后点「开始执行」
+                    def chosen = input(
+                            message: '请选择本次执行参数',
+                            ok: '开始执行',
+                            submitter: '',
+                            parameters: [
+                                    choice(name: 'RUN_ENV', choices: ['test', 'uat'], description: '执行环境'),
+                                    choice(name: 'RUN_CASE_TYPE', choices: ['all', 'api', 'scenario'], description: '用例类型'),
+                                    string(name: 'RUN_CASE', defaultValue: '', description: '指定接口/链路（逗号分隔，可留空）')
+                            ]
+                    )
+                    env.RUN_ENV = chosen.RUN_ENV
+                    env.RUN_CASE_TYPE = chosen.RUN_CASE_TYPE
+                    env.RUN_CASE = chosen.RUN_CASE
+                    echo "[INFO] 本次参数: ENV=${env.RUN_ENV}, CASE_TYPE=${env.RUN_CASE_TYPE}, CASE=${env.RUN_CASE}"
+                }
+            }
+        }
+
         stage('Prepare') {
             steps {
                 sh 'rm -rf /ci-artifacts/reports && mkdir -p /ci-artifacts/reports'
@@ -50,9 +72,9 @@ pipeline {
                 sh '''
                     cd $PROJECT_DIR
                     docker compose $COMPOSE_FILES run --rm -T \
-                        -e API_TEST_ENV="$ENV" \
-                        -e CASE_TYPE="$CASE_TYPE" \
-                        -e CASE="$CASE" \
+                        -e API_TEST_ENV="$RUN_ENV" \
+                        -e CASE_TYPE="$RUN_CASE_TYPE" \
+                        -e CASE="$RUN_CASE" \
                         api-test
                 '''
             }

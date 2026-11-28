@@ -1,4 +1,4 @@
-﻿# ============================================================
+# ============================================================
 # scripts/run_with_allure.ps1
 # 一键跑测试并生成 Allure HTML 报告
 #
@@ -37,7 +37,7 @@ if (-not $AllureBin) {
     Write-Host "[!] 未找到 allure 命令行。" -ForegroundColor Yellow
     Write-Host "    请先安装 Allure（二选一）：" -ForegroundColor Yellow
     Write-Host "      1) 全局安装后确保 allure 在 PATH 中" -ForegroundColor Yellow
-    Write-Host "      2) npm install allure-commandline --prefix .tools --no-save --cache ./.npm-cache" -ForegroundColor Yellow
+    Write-Host "      2) npm install allure-commandline --prefix .tools --no-save --cache ./.npm-cache --registry=https://registry.npmmirror.com" -ForegroundColor Yellow
     exit 2
 }
 
