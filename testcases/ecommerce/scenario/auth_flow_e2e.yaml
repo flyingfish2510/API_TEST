@@ -1,0 +1,70 @@
+# ============================================================
+# testcases/ecommerce/scenario/auth_flow_e2e.yaml
+# 类型：场景用例（跨接口端到端链路，不作为单接口契约的回归依据）
+# 场景：完整认证链路（端到端串联验证）
+#   ① POST /api/v1/auth/token/          登录换 Token
+#   ② GET  /api/v1/auth/me/             用 access 查询当前用户
+#   ③ POST /api/v1/auth/token/refresh/  用 refresh 换新 access
+#   ④ GET  /api/v1/auth/me/             用新 access 再次查询当前用户
+#
+# 价值：验证「登录 → 鉴权 → 刷新 → 再用新 Token 鉴权」的闭环，
+#       单个接口分别通过但链路不通的典型缺陷（如 Token 前缀/过期时间错配）可被捕获。
+# ============================================================
+
+- config:
+    name: "电商-认证-登录/查询/刷新 全链路"
+    priority: "P0"
+    tags: ["smoke", "auth", "e2e", "scenario", "p0", "ecommerce"]
+
+- test:
+    name: "① 登录获取 Token"
+    request:
+      method: POST
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/token/"
+      json:
+        username: "{{env.accounts.admin.username}}"
+        password: "{{env.accounts.admin.password}}"
+    extract:
+      access_token: "$.access"
+      refresh_token: "$.refresh"
+    validate:
+      - eq: ["status_code", 200]
+      - not_null: ["$.access"]
+      - not_null: ["$.refresh"]
+
+- test:
+    name: "② 用 access 查询当前用户"
+    request:
+      method: GET
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/me/"
+      headers:
+        Authorization: "Bearer {{access_token}}"
+    validate:
+      - eq: ["status_code", 200]
+      - eq: ["$.username", "{{env.accounts.admin.username}}"]
+      - not_null: ["$.id"]
+
+- test:
+    name: "③ 用 refresh 换取新 access"
+    request:
+      method: POST
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/token/refresh/"
+      json:
+        refresh: "{{refresh_token}}"
+    extract:
+      refreshed_access_token: "$.access"
+    validate:
+      - eq: ["status_code", 200]
+      - not_null: ["$.access"]
+
+- test:
+    name: "④ 用新 access 再次查询当前用户"
+    request:
+      method: GET
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/me/"
+      headers:
+        Authorization: "Bearer {{refreshed_access_token}}"
+    validate:
+      - eq: ["status_code", 200]
+      - eq: ["$.username", "{{env.accounts.admin.username}}"]
+      - schema: "auth/user.json"

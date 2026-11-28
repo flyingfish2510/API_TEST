@@ -1,0 +1,28 @@
+# ============================================================
+# data/fragments/auth_login.yaml
+# 公共前置片段：登录取 JWT（供 token_refresh / auth_me 等用例 include 复用）
+#
+# 接口：POST /api/v1/auth/token/    （E-commerce API → v1_auth_token_create）
+# 入参：{ username, password }
+# 出参：{ access, refresh }
+#
+# 提取变量（写入用例级上下文）：
+#   access_token   → 用于 Authorization: Bearer {{access_token}}
+#   refresh_token  → 用于 POST /api/v1/auth/token/refresh/
+# ============================================================
+
+- test:
+    name: "[前置] 登录获取 JWT"
+    request:
+      method: POST
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/token/"
+      json:
+        username: "{{env.accounts.admin.username}}"
+        password: "{{env.accounts.admin.password}}"
+    extract:
+      access_token: "$.access"
+      refresh_token: "$.refresh"
+    validate:
+      - eq: ["status_code", 200]
+      - not_null: ["$.access"]
+      - not_null: ["$.refresh"]

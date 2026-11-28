@@ -1,0 +1,79 @@
+// ============================================================
+// ci/Jenkinsfile.compose
+// API_TEST 流水线：在 Jenkins 内通过 Docker Compose 构建并运行用例
+//
+// 参数（由 init.groovy.d 注入到作业）：
+//   ENV        执行环境（test / uat）
+//   CASE_TYPE  用例类型（all / api / scenario）
+//   CASE       指定接口/链路（逗号分隔，可留空）
+//
+// 依赖 Jenkins 容器具备：
+//   - docker CLI + compose
+//   - 宿主 docker.sock
+//   - /workspace/API_TEST（项目）与 /ci-artifacts（产物）挂载
+//   - HOST_PROJECT_DIR / HOST_ARTIFACT_DIR（宿主机路径，供 compose bind mount）
+// ============================================================
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        timeout(time: 20, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    environment {
+        PROJECT_DIR = '/workspace/API_TEST'
+        COMPOSE_FILES = '-f docker/docker-compose.yml -f docker/docker-compose.jenkins.yml'
+    }
+
+    stages {
+        stage('Prepare') {
+            steps {
+                sh 'rm -rf /ci-artifacts/reports && mkdir -p /ci-artifacts/reports'
+                sh 'cd $PROJECT_DIR && docker version --format "client={{.Client.Version}} server={{.Server.Version}}"'
+                sh 'cd $PROJECT_DIR && docker compose version'
+            }
+        }
+
+        stage('Build Runner Image') {
+            steps {
+                sh '''
+                    cd $PROJECT_DIR
+                    docker compose $COMPOSE_FILES build api-test
+                '''
+            }
+        }
+
+        stage('Run Tests') {
+            steps {
+                sh '''
+                    cd $PROJECT_DIR
+                    docker compose $COMPOSE_FILES run --rm -T \
+                        -e API_TEST_ENV="$ENV" \
+                        -e CASE_TYPE="$CASE_TYPE" \
+                        -e CASE="$CASE" \
+                        api-test
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'mkdir -p reports && cp -r /ci-artifacts/reports/. reports/ 2>/dev/null || true'
+            junit allowEmptyResults: true, testResults: 'reports/junit/*.xml'
+            script {
+                if (fileExists('reports/allure-results')) {
+                    allure includeProperties: false,
+                           jdk: '',
+                           commandline: 'allure',
+                           properties: [],
+                           reportBuildPolicy: 'ALWAYS',
+                           results: [[path: 'reports/allure-results']]
+                }
+            }
+            archiveArtifacts allowEmptyArchive: true, artifacts: 'reports/**', fingerprint: false
+        }
+    }
+}

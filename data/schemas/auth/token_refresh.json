@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TokenRefresh",
+  "description": "POST /api/v1/auth/token/refresh/ 的 200 响应。文档同时列出 access 与 refresh，但常见实现（simplejwt 未开启 ROTATE_REFRESH_TOKENS）只返回 access，故 refresh 设为可选。",
+  "type": "object",
+  "required": ["access"],
+  "properties": {
+    "access": {
+      "type": "string",
+      "minLength": 20
+    },
+    "refresh": {
+      "type": "string",
+      "minLength": 20,
+      "description": "仅在开启 refresh 轮换时返回"
+    }
+  },
+  "additionalProperties": true
+}

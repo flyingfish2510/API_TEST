@@ -1,0 +1,74 @@
+# ============================================================
+# testcases/ecommerce/api/auth/auth_me.yaml
+# 类型：单接口用例（一个文件只覆盖一个接口的多个场景）
+# 接口：GET /api/v1/auth/me/          （E-commerce API → v1_auth_me_retrieve）
+#
+# 接口契约（来自 E-commerce API.md）：
+#   鉴权：Authorization: Bearer <access>（文档另支持 cookie: sessionid，本文件未覆盖）
+#   200 响应 User: { id, username, email, first_name, last_name, date_joined }
+#
+# 本文件覆盖同一接口的 3 个场景：
+#   场景 1  携带合法 Bearer → 200 + 当前用户（P0）
+#   场景 2  不带任何凭证    → 401
+#   场景 3  伪造 Bearer     → 401
+#
+# 前置：include data/fragments/auth_login.yaml 登录取 access_token。
+# ============================================================
+
+- config:
+    name: "电商-认证-查询当前用户"
+    priority: "P0"
+    tags: ["smoke", "auth", "user", "api", "p0", "ecommerce"]
+
+- setup:
+    - include: "auth_login.yaml"              # 提取 access_token
+
+# ============================================================
+# 场景 1：携带合法 Bearer Token 获取当前用户（正向，P0）
+# ============================================================
+- test:
+    name: "场景1 携带合法 Bearer Token 获取当前用户"
+    request:
+      method: GET
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/me/"
+      headers:
+        Authorization: "Bearer {{access_token}}"
+    extract:
+      current_user_id: "$.id"
+      current_username: "$.username"
+    validate:
+      - eq: ["status_code", 200]
+      - eq: ["$.username", "{{env.accounts.admin.username}}"]   # 登录谁就返回谁
+      - type: ["$.id", "int"]
+      - not_null: ["$.date_joined"]
+      - regex: ["$.date_joined", "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"] # ISO-8601
+      - schema: "auth/user.json"
+      - max_time: [800]
+
+# ============================================================
+# 场景 2：不带任何凭证（负向，P1）
+#
+# 说明：未携带凭证返回 401，响应体为空，只断言状态码。
+# ============================================================
+- test:
+    name: "场景2 不带 Token 访问 /auth/me/ 应返回 401"
+    request:
+      method: GET
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/me/"
+    validate:
+      - eq: ["status_code", 401]
+
+# ============================================================
+# 场景 3：携带伪造/损坏的 Bearer Token（负向，P1）
+#
+# 说明：伪造 Token 返回 401，响应体为空，只断言状态码。
+# ============================================================
+- test:
+    name: "场景3 伪造 Bearer Token 应返回 401"
+    request:
+      method: GET
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/me/"
+      headers:
+        Authorization: "Bearer invalid.jwt.token.for.negative.case"
+    validate:
+      - eq: ["status_code", 401]

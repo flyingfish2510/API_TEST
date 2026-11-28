@@ -1,0 +1,53 @@
+# ============================================================
+# docker/jenkins/docker-compose.yml
+# API_TEST 专用 Jenkins（独立 compose 项目 api-test-jenkins）
+#
+# 启动：
+#   docker compose -f docker/jenkins/docker-compose.yml up -d --build
+# 访问：
+#   http://localhost:8081   （admin / ChangeMe_123）
+#
+# 与 app-ui-test 的 Jenkins 完全独立：独立项目名、容器名、数据卷、端口。
+# ============================================================
+
+name: api-test-jenkins
+
+services:
+  jenkins:
+    build:
+      context: ../..
+      dockerfile: docker/jenkins/Dockerfile
+    image: api-test-jenkins:local
+    container_name: api-test-jenkins
+    user: root
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    environment:
+      TZ: Asia/Shanghai
+      JAVA_OPTS: >-
+        -Duser.timezone=Asia/Shanghai
+        -Dfile.encoding=UTF-8
+        -Djenkins.install.runSetupWizard=false
+      JENKINS_ADMIN_USER: "admin"
+      JENKINS_ADMIN_PASSWORD: "ChangeMe_123"
+      # 宿主机路径：Jenkins 容器内的 docker CLI 驱动宿主 Docker，
+      # compose 的 bind mount 必须使用宿主路径
+      HOST_PROJECT_DIR: "D:/DeepSeekTest/API_TEST"
+      HOST_ARTIFACT_DIR: "D:/DeepSeekTest/CI_ARTIFACTS"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      # 在容器内调用宿主 Docker
+      - //var/run/docker.sock:/var/run/docker.sock
+      # 项目代码与测试产物
+      - D:/DeepSeekTest/API_TEST:/workspace/API_TEST
+      - D:/DeepSeekTest/CI_ARTIFACTS:/ci-artifacts
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/login >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 120s
+
+volumes:
+  jenkins_home:
