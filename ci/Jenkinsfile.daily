@@ -23,8 +23,18 @@ pipeline {
         )
         choice(
             name: 'MODULE',
-            choices: ['all', 'ecommerce', 'logistics'],
+            choices: ['all', 'ecommerce'],
             description: '执行模块'
+        )
+        choice(
+            name: 'CASE_TYPE',
+            choices: ['all', 'api', 'scenario'],
+            description: '用例类型：all=全部；api=单接口用例；scenario=场景用例'
+        )
+        string(
+            name: 'CASE',
+            defaultValue: '',
+            description: '指定接口/链路（按 YAML 文件名，逗号分隔，可留空），如 token_obtain,auth_me'
         )
         string(
             name: 'WORKERS',
@@ -144,86 +154,53 @@ pipeline {
             steps {
                 sh """
                     python scripts/dry_run.py \
-                        --env=${params.ENV} \
                         --module=${params.MODULE}
                 """
             }
         }
 
-        // ============ Stage 5: 并行执行测试 ============
+        // ============ Stage 5: 执行测试（支持按用例类型/接口筛选）============
         stage('Run Tests') {
-            parallel {
-
-                stage('Module: Ecommerce') {
-                    when {
-                        expression {
-                            params.MODULE == 'all' || params.MODULE == 'ecommerce'
-                        }
-                    }
-                    agent {
-                        docker {
-                            image "${DOCKER_IMAGE}"
-                            reuseNode true
-                            args '-u root --network=host'
-                        }
-                    }
-                    steps {
-                        sh """
-                            python run.py \
-                                --env=${params.ENV} \
-                                --module=ecommerce \
-                                --workers=${params.WORKERS} \
-                                --retry=${params.RETRY} \
-                                --report-dir=${REPORT_DIR}-ecommerce \
-                                --junit-dir=${JUNIT_DIR}
-                        """
-                    }
-                    post {
-                        always {
-                            archiveArtifacts allowEmptyArchive: true,
-                                artifacts: "reports/logs/*.log",
-                                fingerprint: true
-                        }
-                    }
+            agent {
+                docker {
+                    image "${DOCKER_IMAGE}"
+                    reuseNode true
+                    args '-u root --network=host'
                 }
+            }
+            steps {
+                script {
+                    def caseArgs = ""
+                    if (params.CASE_TYPE && params.CASE_TYPE != 'all') {
+                        caseArgs += "--case-type=${params.CASE_TYPE} "
+                    }
+                    if (params.CASE) {
+                        caseArgs += "--case=${params.CASE} "
+                    }
 
-                stage('Module: Logistics') {
-                    when {
-                        expression {
-                            params.MODULE == 'all' || params.MODULE == 'logistics'
-                        }
-                    }
-                    agent {
-                        docker {
-                            image "${DOCKER_IMAGE}"
-                            reuseNode true
-                            args '-u root --network=host'
-                        }
-                    }
-                    steps {
-                        sh """
-                            python run.py \
-                                --env=${params.ENV} \
-                                --module=logistics \
-                                --workers=${params.WORKERS} \
-                                --retry=${params.RETRY} \
-                                --report-dir=${REPORT_DIR}-logistics \
-                                --junit-dir=${JUNIT_DIR}
-                        """
-                    }
-                    post {
-                        always {
-                            archiveArtifacts allowEmptyArchive: true,
-                                artifacts: "reports/logs/*.log",
-                                fingerprint: true
-                        }
-                    }
+                    sh """
+                        python run.py \
+                            --env=${params.ENV} \
+                            --module=${params.MODULE} \
+                            --workers=${params.WORKERS} \
+                            --retry=${params.RETRY} \
+                            --report-dir=${REPORT_DIR} \
+                            --junit-dir=${JUNIT_DIR} \
+                            ${caseArgs}
+                    """
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts allowEmptyArchive: true,
+                        artifacts: "reports/logs/*.log",
+                        fingerprint: true
                 }
             }
         }
 
-        // ============ Stage 6: 合并与报告 ============
-        stage('Merge & Generate Reports') {
+        // ============ Stage 6: 生成报告 + 质量门禁 ============
+        stage('Reports & Gate') {
             agent {
                 docker {
                     image "${DOCKER_IMAGE}"
@@ -234,50 +211,21 @@ pipeline {
             steps {
                 script {
                     sh """
-                        mkdir -p ${REPORT_DIR}
-                        if [ -d "${REPORT_DIR}-ecommerce" ]; then
-                            cp -r ${REPORT_DIR}-ecommerce/* ${REPORT_DIR}/ || true
-                        fi
-                        if [ -d "${REPORT_DIR}-logistics" ]; then
-                            cp -r ${REPORT_DIR}-logistics/* ${REPORT_DIR}/ || true
-                        fi
+                        python scripts/quality_report.py \
+                            --allure-dir=${REPORT_DIR} \
+                            --output=${ARTIFACT_DIR}/quality-report.json \
+                            --env=${params.ENV}
                     """
                     sh """
                         python scripts/quality_gate.py \
-                            --report-dir=${REPORT_DIR} \
-                            --output=${ARTIFACT_DIR}/quality-report.json
+                            --mode=daily \
+                            --quality-report=${ARTIFACT_DIR}/quality-report.json \
+                            --rules=ci/quality-gate-rules.json
                     """
                 }
             }
         }
 
-        // ============ Stage 7: 质量门禁 ============
-        stage('Quality Gate') {
-            agent {
-                docker {
-                    image "${DOCKER_IMAGE}"
-                    reuseNode true
-                    args '-u root --network=host'
-                }
-            }
-            steps {
-                script {
-                    def gateResult = sh(
-                        script: """
-                            python scripts/quality_gate.py \
-                                --check \
-                                --rules=ci/quality-gate-rules.json \
-                                --input=${ARTIFACT_DIR}/quality-report.json \
-                                --exit-code
-                        """,
-                        returnStatus: true
-                    )
-                    if (gateResult != 0) {
-                        unstable("质量门禁未通过，请查看 reports/artifacts/quality-report.json")
-                    }
-                }
-            }
-        }
     }
 
     // ============ 构建后处理 ============
@@ -313,7 +261,7 @@ pipeline {
                 fingerprint: true
 
             // 4. 清理分片临时目录
-            sh 'rm -rf reports/allure-results-ecommerce reports/allure-results-logistics || true'
+            sh 'rm -rf reports/allure-results-ecommerce || true'
         }
 
         // ---------- 邮件通知（无论成功/失败/不稳定都发） ----------

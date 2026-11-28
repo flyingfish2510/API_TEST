@@ -11,8 +11,8 @@ core/strategy/incremental_runner.py
     4. 生成 incremental-plan.json 供 CI 消费
 
 映射规则分为两种：
-    - 精确匹配：代码目录 → 用例目录（如 logistics/ → testcases/logistics/）
-    - 关键词匹配：文件名关键词 → YAML 文件名（如 order_pay → order_flow.yaml）
+    - 精确匹配：代码目录 → 用例目录（如 testcases/ecommerce/ → testcases/ecommerce/）
+    - 关键词匹配：文件名关键词 → YAML 文件名（如 token → token_obtain.yaml）
 """
 import os
 import re
@@ -34,16 +34,14 @@ class ModuleMapping:
     代码路径 / 关键词 → 测试用例的映射规则
 
     规则匹配优先级：
-        1. 精确路径前缀匹配（如 logistics/）
-        2. 关键词包含匹配（如 payment / order_pay）
+        1. 精确路径前缀匹配（如 testcases/ecommerce/）
+        2. 关键词包含匹配（如 auth / token）
         3. 全局变更 → 全量 smoke
     """
 
-    # 精确路径映射（代码目录 → 用例目录）
+    # 精确路径映射（代码目录 → 用例目录/文件）
     PATH_MAPPINGS: Dict[str, str] = {
-        "testcases/ecommerce/": "testcases/ecommerce/",
-        "testcases/logistics/": "testcases/logistics/",
-        "common/client/auth": "testcases/ecommerce/user_login.yaml,testcases/logistics/login.yaml",
+        "common/client/auth": "testcases/ecommerce/api/auth/",
         "core/engine/": "smoke",  # 引擎改动 → 全量 smoke
         "common/": "smoke",  # 公共库改动 → 全量 smoke
         "config/": "smoke",  # 配置改动 → 全量 smoke
@@ -51,16 +49,9 @@ class ModuleMapping:
 
     # 关键词映射（代码路径中的关键词 → YAML 文件名关键词）
     KEYWORD_MAPPINGS: Dict[str, List[str]] = {
-        "order": ["order_flow", "order_create", "order_cancel", "order_pay", "order_query"],
-        "pay": ["order_flow", "order_pay"],
-        "cart": ["shopping_cart", "del_cart"],
-        "goods": ["goods_list", "goods_detail"],
-        "user": ["user_login", "user_crud", "user_create", "user_query", "user_update", "user_delete"],
-        "carrier": ["carrier_crud"],
-        "dispatch": ["dispatch_flow"],
-        "logistics": ["dispatch_flow", "check_logistics", "inventory_push", "cost_bill"],
-        "inventory": ["check_inventory", "inventory_push"],
-        "cost": ["cost_bill"],
+        "auth": ["token_obtain", "token_refresh", "auth_me", "auth_flow"],
+        "token": ["token_obtain", "token_refresh"],
+        "user": ["auth_me"],
     }
 
     # 全局变更关键词（改这些就当全量 smoke）
@@ -125,8 +116,12 @@ class IncrementalRunner:
 
         logger.info(f"[Incremental] 检测到 {len(changed_files)} 个变更文件")
 
-        # 2. 检查是否包含全局变更
-        if cls._has_global_change(changed_files):
+        # 2. 变更本身就是用例文件：直接执行对应 YAML
+        case_changes = cls._filter_case_changes(changed_files)
+        code_changes = [f for f in changed_files if f not in case_changes]
+
+        # 3. 检查是否包含全局变更（仅代码/配置变更才需要判断）
+        if cls._has_global_change(code_changes):
             logger.info("[Incremental] 存在全局变更，退化为 smoke")
             plan = cls._build_smoke_plan(
                 reason="包含全局变更（配置文件/引擎/框架核心）",
@@ -134,11 +129,10 @@ class IncrementalRunner:
             )
             return cls._save_plan(plan, output_path)
 
-        # 3. 精确匹配
-        matched_files = cls._match_by_path(changed_files, testcases_root)
-
-        # 4. 关键词匹配
-        matched_files.extend(cls._match_by_keyword(changed_files, testcases_root))
+        # 4. 精确匹配 + 关键词匹配（针对代码变更）；用例变更直接命中自身
+        matched_files = cls._to_case_paths(case_changes)
+        matched_files.extend(cls._match_by_path(code_changes, testcases_root))
+        matched_files.extend(cls._match_by_keyword(code_changes, testcases_root))
 
         # 5. 去重 + 过滤不存在的文件
         matched_files = cls._dedupe_and_filter(matched_files)
@@ -254,17 +248,57 @@ class IncrementalRunner:
     # ============================================================
     @staticmethod
     def _dedupe_and_filter(files: List[str]) -> List[str]:
-        """去重并过滤不存在的文件"""
+        """去重、统一为仓库相对路径（正斜杠）并过滤不存在项"""
         seen = set()
         result = []
         for f in files:
-            if f in seen:
+            normalized = f.replace("\\", "/")
+            if os.path.isabs(normalized):
+                normalized = os.path.relpath(normalized, os.getcwd()).replace("\\", "/")
+            if normalized in seen:
                 continue
-            seen.add(f)
-            if os.path.exists(f):
-                result.append(f)
+            seen.add(normalized)
+            if os.path.exists(normalized):
+                result.append(normalized)
             else:
-                logger.debug(f"[Incremental] 过滤不存在的文件: {f}")
+                logger.debug(f"[Incremental] 过滤不存在的文件: {normalized}")
+
+        # 已包含目录时，去掉目录下的单文件，避免 pytest 重复执行同一用例
+        included_dirs = [item for item in result if os.path.isdir(item)]
+        if included_dirs:
+            result = [
+                item
+                for item in result
+                if os.path.isdir(item)
+                or not any(
+                    item.startswith(d.rstrip("/") + "/") for d in included_dirs
+                )
+            ]
+        return result
+
+    # ============================================================
+    # 5.1 用例变更识别
+    # ============================================================
+    @classmethod
+    def _filter_case_changes(cls, changed_files: List[str]) -> List[str]:
+        """挑出「本身就是用例」的变更文件（testcases/ 下的 .yaml/.yml）"""
+        prefix = cls.TESTCASES_ROOT.replace("\\", "/").rstrip("/") + "/"
+        result = []
+        for file in changed_files:
+            normalized = file.replace("\\", "/").lstrip("\ufeff")
+            if normalized.startswith(prefix) and normalized.lower().endswith((".yaml", ".yml")):
+                result.append(normalized)
+        return result
+
+    @staticmethod
+    def _to_case_paths(paths: List[str]) -> List[str]:
+        """用例路径统一为仓库相对路径"""
+        result = []
+        for path in paths:
+            normalized = path.replace("\\", "/")
+            if os.path.isabs(normalized):
+                normalized = os.path.relpath(normalized, os.getcwd()).replace("\\", "/")
+            result.append(normalized)
         return result
 
     # ============================================================

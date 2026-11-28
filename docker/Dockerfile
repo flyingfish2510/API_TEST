@@ -30,38 +30,10 @@ ENV PYTHONUNBUFFERED=1 \
     APP_HOME=/app
 
 # ---------- 系统依赖 ----------
-RUN set -eux; \
-    apt-get update; \
-    apt-get install -y --no-install-recommends \
-        # Allure CLI 依赖
-        default-jre-headless \
-        # 时区配置
-        tzdata \
-        # 健康检查工具
-        curl \
-        # git（部分用例可能需要查 commit）
-        git \
-        # 编译工具（部分 Python 包需要）
-        build-essential \
-        # SSL 证书（HTTPS 请求必需）
-        ca-certificates; \
-    # 时区
-    ln -sf /usr/share/zoneinfo/${TZ} /etc/localtime; \
-    echo ${TZ} > /etc/timezone; \
-    # 清理
-    apt-get clean; \
-    rm -rf /var/lib/apt/lists/*
-
-# ---------- 安装 Allure CLI ----------
-ARG ALLURE_VERSION=2.24.0
-RUN set -eux; \
-    curl -fsSL -o /tmp/allure.tgz \
-        "https://github.com/allure-framework/allure2/releases/download/${ALLURE_VERSION}/allure-${ALLURE_VERSION}.tgz"; \
-    mkdir -p /opt/allure; \
-    tar -xzf /tmp/allure.tgz -C /opt/allure --strip-components=1; \
-    ln -sf /opt/allure/bin/allure /usr/local/bin/allure; \
-    rm /tmp/allure.tgz; \
-    allure --version
+# python:3.11-slim 已自带 ca-certificates / tzdata，测试执行器无需额外 apt 包，
+# 时区仅靠 TZ 环境变量即可（避免构建期访问 debian 源，显著加速构建）。
+# 说明：镜像内只生成 allure-results（allure-pytest），
+#       HTML 报告由 Jenkins Allure 插件或宿主机 allure CLI 生成。
 
 # ---------- 工作目录 ----------
 WORKDIR ${APP_HOME}
@@ -70,7 +42,9 @@ WORKDIR ${APP_HOME}
 COPY requirements.txt ./
 
 # ---------- 2. 安装 Python 依赖（依赖层，缓存命中率高）----------
-RUN pip install --no-cache-dir -r requirements.txt
+# 默认使用清华镜像加速；如需官方源：--build-arg PIP_INDEX_URL=https://pypi.org/simple
+ARG PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+RUN pip install --no-cache-dir -i ${PIP_INDEX_URL} -r requirements.txt
 
 # ---------- 3. 创建运行时目录（在 .dockerignore 中被排除，但这里需要预建）----------
 RUN mkdir -p \
@@ -97,6 +71,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
     CMD python -c "import sys; sys.exit(0)"
 
 # ---------- 默认命令 ----------
-# 可通过 docker run 覆盖，例如：
-#   docker run api-test-runner pytest testcases/ecommerce/ -v
-CMD ["pytest", "testcases/", "--env=test", "--alluredir=reports/allure-results", "-v"]
+# 可通过 docker run / docker compose 覆盖，例如：
+#   docker run --rm api-test-runner python run.py api --env=test
+#   docker run --rm api-test-runner python run.py --ci --case-type=scenario
+CMD ["python", "run.py", "--ci"]

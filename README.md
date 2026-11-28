@@ -1,8 +1,67 @@
 # API_TEST Framework
-ECHO is off.
-Enterprise API automation test framework (YAML Driven).
-ECHO is off.
-## Usage
-1. pip install -r requirements.txt
-2. copy .env.example .env
-3. python run.py --env=test --module=all
+
+企业级接口自动化测试框架（YAML 驱动）。用例只写 YAML，语法见 [docs/yaml-syntax.md](docs/yaml-syntax.md)。
+
+## 环境准备
+
+1. `pip install -r requirements.txt`
+2. 复制 `.env.example` 为 `.env`，按需填写环境与凭据
+3. 按环境修改 `config/env/<env>.yaml` 中的接口地址与账号
+
+## 执行
+
+```bash
+# 全部用例
+python run.py --env=test
+
+# 只跑单接口用例（简写；等价于 --case-type=api）
+python run.py api --env=test
+
+# 只跑场景用例（简写；等价于 --case-type=scenario）
+python run.py scenario --env=test
+
+# 只跑单接口用例（完整写法，testcases/<module>/api/）
+python run.py --env=test --case-type=api
+
+# 只跑场景用例（完整写法，testcases/<module>/scenario/）
+python run.py --env=test --case-type=scenario
+
+# 指定接口或链路（按 YAML 文件名，支持逗号分隔与部分匹配）
+python run.py --env=test --case=token_obtain
+python run.py api --env=test --case=token_obtain,auth_me
+
+# 组合筛选：电商模块下的认证域单接口用例
+python run.py --env=test --module=ecommerce --case-type=api --case=auth
+```
+
+`api` / `scenario` / `single` 是位置参数的快捷写法，会被翻译成 `--case-type`；
+YAML 的 `config.tags` 同时注册为 pytest marker，也可以用原生选择器：
+
+```bash
+pytest -m api                # 单接口用例
+pytest -m "api and p0"       # 单接口 + P0
+pytest -m "not scenario"     # 排除场景用例
+```
+
+筛选参数 `--module` / `--case-type` / `--case` 可叠加，详见 [docs/yaml-syntax.md](docs/yaml-syntax.md) 第八节。
+
+CI 用 `--ci` 档位产出 Allure + JUnit 报告：
+
+```bash
+python run.py --ci --env=test --case-type=api \
+    --report-dir=reports/allure-results-mr --junit-dir=reports/junit/mr
+```
+
+本地与 CI 的完整参数、超时、退出码说明见 [docs/running.md](docs/running.md)。
+
+## 目录约定
+
+```
+testcases/<module>/
+├── api/<业务域>/       # 单接口用例：一个文件只覆盖一个接口
+└── scenario/           # 场景用例：跨接口的端到端链路（暂不分业务域）
+```
+
+## Jenkins 管理
+
+独立 Jenkins（http://localhost:8081）与作业说明见 [docs/jenkins.md](docs/jenkins.md)。

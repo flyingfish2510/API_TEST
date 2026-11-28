@@ -24,6 +24,16 @@ pipeline {
             choices: ['health', 'core', 'all'],
             description: '巡检范围：health=仅健康检查；core=核心只读链路；all=health+core'
         )
+        choice(
+            name: 'CASE_TYPE',
+            choices: ['api', 'scenario', 'all'],
+            description: '巡检的用例类型（生产建议 api）'
+        )
+        string(
+            name: 'CASE',
+            defaultValue: 'auth_me',
+            description: '指定巡检接口/链路（按 YAML 文件名，逗号分隔），如 auth_me'
+        )
         booleanParam(
             name: 'SEND_EMAIL',
             defaultValue: true,
@@ -143,7 +153,6 @@ print('[OK] EnvGuard 已启用只读模式，写操作将被拦截')
                 sh """
                     python scripts/health_check.py \
                         --env=${params.ENV} \
-                        --readonly \
                         --output=${ARTIFACT_DIR}/health-check.json
                 """
             }
@@ -166,7 +175,8 @@ print('[OK] EnvGuard 已启用只读模式，写操作将被拦截')
                     python run.py \
                         --env=${params.ENV} \
                         --module=all \
-                        --tag=health \
+                        --case-type=${params.CASE_TYPE} \
+                        --case=${params.CASE} \
                         --readonly \
                         --workers=2 \
                         --retry=0 \
@@ -188,12 +198,12 @@ print('[OK] EnvGuard 已启用只读模式，写操作将被拦截')
             }
             steps {
                 script {
-                    // 生成巡检摘要（轻量，不做完整质量门禁）
+                    // 生成质量报告（轻量：仅汇总，不做强阈值阻断）
                     sh """
-                        python scripts/quality_gate.py \
-                            --report-dir=${REPORT_DIR} \
+                        python scripts/quality_report.py \
+                            --allure-dir=${REPORT_DIR} \
                             --output=${ARTIFACT_DIR}/inspection-report.json \
-                            --mode=inspection
+                            --env=${params.ENV}
                     """
 
                     // 打印摘要到构建日志
@@ -202,6 +212,8 @@ print('[OK] EnvGuard 已启用只读模式，写操作将被拦截')
                     ================= 巡检摘要 =================
                     环境:   ${params.ENV}
                     范围:   ${params.SCOPE}
+                    类型:   ${params.CASE_TYPE}
+                    接口:   ${params.CASE}
                     总数:   ${report.total ?: 0}
                     通过:   ${report.passed ?: 0}
                     失败:   ${report.failed ?: 0}
