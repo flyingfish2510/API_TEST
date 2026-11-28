@@ -26,69 +26,63 @@ docker compose -f docker/jenkins/docker-compose.yml down -v
 | compose 项目 | `api-test-jenkins` |
 | 数据卷 | `api-test-jenkins_jenkins_home` |
 
-## 二、首次使用（登录 → Build Now → 选参数 → 开始执行）
+## 二、首次使用（登录 → Build with Parameters → 选参数 → Build）
 
-1. **登录**：浏览器打开 http://localhost:8081 ，会先跳到 `Sign in` 页面（匿名用户没有读权限，这是预期行为；未登录时看不到 `Build Now` 也属正常）。
+1. **登录**：浏览器打开 http://localhost:8081 ，会先跳到 `Sign in` 页面（匿名用户没有读权限，这是预期行为；未登录时看不到运行入口也属正常）。
    - 账号 `admin`，密码 `ChangeMe_123`
    - 建议勾选 **Keep me signed in**，避免会话过期后又被重定向
-2. **进入作业**：登录后打开 `API_TEST`（首页顶部也有「运行」链接指向该作业）。
-3. **点击 Build Now**：位置在作业页左侧菜单（`Status` 下方、`Configure` 上方）。
+2. **进入作业**：登录后打开 `API_TEST`（首页顶部也有「运行」链接）。
+3. **点击 Build with Parameters**：位置在作业页左侧菜单（`Status` 下方、`Configure` 上方）。
    - 若窗口较窄，侧边栏会被收起/挪到页面下方，最大化窗口或向下滚动即可看到
    - 注意不要开到 8080（那是原有的 app-ui Jenkins，没有 `API_TEST`）
-4. **选择参数**：构建启动后会停在 `Paused for Input`，页面出现参数表单：
+4. **选择参数**（点开即出现参数表单，构建尚未开始）：
 
-   | 输入项 | 默认 | 可选 |
+   | 参数 | 默认 | 可选 |
    |---|---|---|
-   | `RUN_ENV` | test | test / uat |
-   | `RUN_CASE_TYPE` | all | all / api / scenario |
-   | `RUN_CASE` | 空 | 如 `token_obtain,auth_me` |
+   | `ENV` | test | test / uat |
+   | `CASE_TYPE` | all | all / api / scenario |
+   | `CASE` | 空 | 如 `token_obtain,auth_me` |
 
-5. **点「开始执行」**：即 input 的 proceed 按钮，流水线继续构建镜像并执行用例。
-6. **查看结果**：构建页可见
+5. **点页面底部 Build**：开始构建镜像并执行用例。
+6. **查看结果**：
    - **Test Result**：JUnit 通过率 / 历史趋势
    - **Allure Report**：Allure 报告
    - **Build Artifacts**：`reports/**`（含 allure-results 原始数据）
 
 > 常见现象对照：
-> - 打开作业链接直接跳 `Sign in` → 未登录（登录后即可看到 Build Now）
+> - 打开作业链接直接跳 `Sign in` → 未登录（登录后即可看到 Build with Parameters）
 > - 左侧没有菜单 → 窗口太窄，侧边栏被收起，最大化或滚动页面
 > - 页面上没有 `API_TEST` → 打开的是 8080 的 app-ui Jenkins，请改用 8081
+> - 想要「点一下按钮就弹出参数框」：Jenkins 原生没有运行前弹窗，参数页就是运行前的选择界面；`Build Now` 的方式只能在构建启动后再在构建页选参数（已不采用）
 
-## 三、作业与运行方式（input 步骤选参数）
+## 三、作业与运行方式（作业参数）
 
-首次启动自动创建流水线作业 `API_TEST`（`docker/jenkins/init.groovy.d/01-api-test-setup.groovy`）。
+首次启动自动创建**参数化流水线**作业 `API_TEST`（`docker/jenkins/init.groovy.d/01-api-test-setup.groovy`），参数：
 
-作业**不是**参数化作业，页面左侧显示 **Build Now**；点击后构建会停在 `input` 步骤，页面弹出参数表单：
-
-| 输入项 | 取值 | 说明 |
+| 参数 | 取值 | 说明 |
 |---|---|---|
-| `RUN_ENV` | `test` / `uat` | 执行环境 |
-| `RUN_CASE_TYPE` | `all` / `api` / `scenario` | 全部 / 单接口 / 场景 |
-| `RUN_CASE` | 接口或链路名，逗号分隔 | 精确到 YAML 文件名，可留空 |
+| `ENV` | `test` / `uat` | 执行环境 |
+| `CASE_TYPE` | `all` / `api` / `scenario` | 全部 / 单接口 / 场景 |
+| `CASE` | 接口或链路名，逗号分隔 | 精确到 YAML 文件名，可留空 |
 
-选好后点 **「开始执行」**（即 input 的 proceed 按钮），流水线继续：
+流水线（`ci/Jenkinsfile.compose`）：
 
 1. **Prepare**：清理 `/ci-artifacts/reports`，确认容器内 docker / compose 可用
 2. **Build Runner Image**：`docker compose build api-test`
-3. **Run Tests**：`docker compose run --rm -T -e CASE_TYPE=... -e CASE=... api-test`
+3. **Run Tests**：`docker compose run --rm -T -e CASE_TYPE=${params.CASE_TYPE} ... api-test`
 4. **Post**：
    - `junit` 展示 `reports/junit/junit.xml`（通过率 / 趋势）
    - `allure` 生成并发布 Allure 报告（构建页「Allure Report」）
    - 归档 `reports/**`（含 `allure-results`）
 
-也可以用 API 自动提交 input（CI/脚本场景）：
+API 触发（脚本/CI）：
 
 ```bash
-# 1) 触发构建
-curl -u admin:<token> -X POST http://localhost:8081/job/API_TEST/build
-# 2) 构建暂停后，向 /input/<id>/proceed 提交 json（参数见上表）
-curl -u admin:<token> -H "Content-Type: application/x-www-form-urlencoded" \
-     --data-urlencode 'json={"parameter":[{"name":"RUN_ENV","value":"test"},{"name":"RUN_CASE_TYPE","value":"api"},{"name":"RUN_CASE","value":""}]}' \
-     http://localhost:8081/job/API_TEST/<build>/input/<id>/proceed
+curl -u admin:ChangeMe_123 -X POST \
+  "http://localhost:8081/job/API_TEST/buildWithParameters?ENV=test&CASE_TYPE=api&CASE="
 ```
 
-> `json` 必须保持完整双引号（Windows PowerShell 下建议写入临时文件后用 `--data-urlencode json@file`）。
-
+> Jenkins 开启了 CSRF，脚本 POST 需要带 `Jenkins-Crumb`（或用 API Token）。同理，Jenkins 原生没有「Build Now → 弹窗选参数」的能力；`Build with Parameters` 的参数页就是标准的运行前选择界面。
 ## 四、Allure 报告
 
 | 组件 | 版本 / 来源 |
@@ -147,6 +141,7 @@ D:\DeepSeekTest\CI_ARTIFACTS\reports   测试产物（Jenkins 挂载为 /ci-arti
 | #2~#4 | 作业参数（旧方式） | 3 passed / 1 passed |
 | #5 | 作业参数 + Allure | FAILURE：Allure 插件找不到命令行（已修复） |
 | #6~#7 | 作业参数 + Allure | SUCCESS：报告生成 |
-| #11 | **input 步骤**：`test` / `api` / 空 | **SUCCESS**：3 passed，Allure 报告生成 |
+| #11 | input 步骤（已改回参数化） | SUCCESS：3 passed，Allure 生成 |
+| #15 | **Build with Parameters**：`test` / `api` / 空 | **SUCCESS**：3 passed，Allure 报告生成 |
 
 构建页可见：**JUnit 通过率/趋势** + **Allure Report**（`/job/API_TEST/<build>/allure`）+ 归档的 `reports/**`。
