@@ -2,13 +2,9 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="e2d4e193-308f-477a-bf97-4c5207fb623e" name="更改" comment="接口自动化测试">
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ci/Jenkinsfile.compose" beforeDir="false" afterPath="$PROJECT_DIR$/ci/Jenkinsfile.compose" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/docker/jenkins/Dockerfile" beforeDir="false" afterPath="$PROJECT_DIR$/docker/jenkins/Dockerfile" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/docker/jenkins/init.groovy.d/01-api-test-setup.groovy" beforeDir="false" afterPath="$PROJECT_DIR$/docker/jenkins/init.groovy.d/01-api-test-setup.groovy" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/docker/jenkins/plugins.lock" beforeDir="false" afterPath="$PROJECT_DIR$/docker/jenkins/plugins.lock" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/docs/jenkins.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/jenkins.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/scripts/run_with_allure.ps1" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/run_with_allure.ps1" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -163,7 +159,15 @@
       <option name="project" value="LOCAL" />
       <updated>1795855632067</updated>
     </task>
-    <option name="localTasksCounter" value="7" />
+    <task id="LOCAL-00007" summary="接口自动化测试">
+      <option name="closed" value="true" />
+      <created>1795857438770</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1795857438770</updated>
+    </task>
+    <option name="localTasksCounter" value="8" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
