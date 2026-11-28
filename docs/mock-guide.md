@@ -1,4 +1,4 @@
-﻿# Mock 服务指南
+# Mock 服务指南
 
 框架内置一个**零第三方依赖**的本地 Mock HTTP 服务（基于标准库 `http.server`），用于模拟第三方依赖（如支付网关、短信服务）或后端未就绪的接口。
 
@@ -67,7 +67,7 @@ with MockServer(port=8788) as server:
 
 ## 四、与真实后端的关系
 
-- **`api.base_url`**（如 `http://127.0.0.1:8787`）指向被测后端。
+- **`api.base_url`**（如 `http://127.0.0.1:8000`）指向被测后端。
 - **Mock 服务**（默认 `8788`）仅用于模拟**第三方依赖**。
 - 若下游第三方未就绪，可在 `config/env/<env>.yaml` 中调整相关 URL 指向 Mock 端口。
 
@@ -77,4 +77,4 @@ with MockServer(port=8788) as server:
 
 ## 六、可用规则
 
-当前 `data/mocks/` 内置：`payment_gateway.json`（支付网关）、`sms_service.json`（短信服务）。
+`data/mocks/` 当前为空，按需用 `scripts/generate_mock.py` 从 Swagger 生成规则文件，或手写 JSON 规则后放入该目录（`mock.rules_dir` 指向它）。

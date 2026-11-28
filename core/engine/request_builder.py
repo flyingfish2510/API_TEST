@@ -13,15 +13,16 @@ HTTP 请求组装器（RequestBuilder）
 支持的 YAML request 结构：
     request:
       method: "POST"
-      url: "/dar/user/login"
+      url: "/api/v1/auth/token/"
       headers:
-        Content-Type: "application/x-www-form-urlencoded"
+        Content-Type: "application/json"
+      json:                         # 对应 JSON 请求体
+        username: "admin"
+        password: "admin12345"
+      # 或
       data:                         # 对应 form 表单
         user_name: "test01"
         passwd: "admin123"
-      # 或
-      json:                         # 对应 JSON 请求体
-        user_id: 123
       params:                       # 对应 URL 查询参数
         page: 1
       files:                        # 对应文件上传

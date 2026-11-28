@@ -3,7 +3,23 @@
 common/client/auth.py
 ---------------------
 认证管理器（AuthManager）
-注意：电商登录接口路径为 /dar/user/login（请留意拼写，不是 /da/）
+
+职责：
+    1. 按 env 配置中的 `auth.jwt` 登录，换取 access token
+    2. Token 内存缓存（带安全窗口，避免重复登录）
+    3. 将 Token 注入 HttpClient session 与全局 context
+
+配置约定（config/env/<env>.yaml）：
+    auth:
+      jwt:
+        url: "/api/v1/auth/token/"
+        token_jsonpath: "$.access"
+        expire_seconds: 300
+
+说明：
+    - 账号从 `accounts.<role>` 读取，支持 `API_TEST_<ENV>_<ROLE>_USER/PASSWORD` 覆盖
+    - 本类只负责「拿 Token 并注入」，用例侧的鉴权一般在 YAML 里通过
+      `Authorization: "Bearer {{access_token}}"` 显式声明，便于逐个场景控制鉴权态
 """
 import os
 import time
@@ -14,11 +30,7 @@ from typing import Optional, Dict, Any
 import yaml
 from jsonpath_ng import parse as jsonpath_parse
 
-from common.exceptions import (
-    AuthError,
-    TokenExpiredError,
-    CredentialMissingError,
-)
+from common.exceptions import AuthError, CredentialMissingError
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +50,7 @@ class _TokenCache:
 
 class AuthManager:
     """
-    认证管理器 - 负责获取、缓存、注入 Token / Cookie
+    认证管理器 - 负责获取、缓存、注入 Token
     """
     _token_cache: Dict[str, _TokenCache] = {}
     _lock = threading.RLock()
@@ -49,6 +61,9 @@ class AuthManager:
         self.config_dir = config_dir
         self._env_config = self._load_env_config()
 
+    # ============================================================
+    # 配置读取
+    # ============================================================
     def _load_env_config(self) -> Dict[str, Any]:
         cfg_file = os.path.join(self.config_dir, f"{self.env}.yaml")
         if not os.path.exists(cfg_file):
@@ -71,11 +86,17 @@ class AuthManager:
             raise CredentialMissingError(f"角色 {role} 的用户名或密码缺失（env={self.env}）")
         return {"username": username, "password": password}
 
+    def _jwt_config(self) -> Dict[str, Any]:
+        jwt_cfg = self._env_config.get("auth", {}).get("jwt", {})
+        if not jwt_cfg:
+            raise AuthError(f"环境 {self.env} 未配置 auth.jwt（登录接口）")
+        return jwt_cfg
+
     # ============================================================
-    # 电商项目：Token 认证
+    # 获取 Token
     # ============================================================
     def get_token(self, role: str = "admin", force_refresh: bool = False) -> str:
-        """获取电商项目的 Token"""
+        """获取指定角色的 access token（命中缓存则直接返回）"""
         cache_key = f"{self.env}:{role}"
 
         if not force_refresh:
@@ -86,37 +107,32 @@ class AuthManager:
                     return cached.token
 
         logger.info(f"[Auth] 登录获取 Token: env={self.env}, role={role}")
-        token, expire_at, raw = self._login_ecommerce(role)
+        token, expire_at, raw = self._login(role)
 
         with self._lock:
             self._token_cache[cache_key] = _TokenCache(token, expire_at, raw)
 
         return token
 
-    def _login_ecommerce(self, role: str):
-        """调用电商登录接口，返回 (token, expire_at, raw)"""
+    def _login(self, role: str):
+        """调用登录接口，返回 (token, expire_at, raw)"""
         creds = self._get_credentials(role)
-        login_cfg = self._env_config.get("auth", {}).get("ecommerce_login", {})
+        jwt_cfg = self._jwt_config()
 
-        # 修正默认路径为 /dar/user/login
-        login_url = login_cfg.get("url", "/dar/user/login")
-        content_type = login_cfg.get(
-            "content_type", "application/x-www-form-urlencoded;charset=UTF-8"
-        )
-        token_jsonpath = login_cfg.get("token_jsonpath", "$.token")
-        expire_field = login_cfg.get("expire_seconds", 3600)
+        login_url = jwt_cfg.get("url", "/api/v1/auth/token/")
+        content_type = jwt_cfg.get("content_type", "application/json")
+        token_jsonpath = jwt_cfg.get("token_jsonpath", "$.access")
+        expire_seconds = jwt_cfg.get("expire_seconds", 300)
 
         payload = {
-            "user_name": creds["username"],
-            "passwd": creds["password"],
+            "username": creds["username"],
+            "password": creds["password"],
         }
 
-        logger.debug(f"[Auth] 发送登录请求到 {login_url}，表单参数: {payload}")
-
-        # 依据文档严格使用表单提交
+        logger.debug(f"[Auth] 发送登录请求到 {login_url}，用户: {payload['username']}")
         resp = self.client.post(
             login_url,
-            data=payload,
+            json=payload,
             headers={"Content-Type": content_type},
         )
 
@@ -130,14 +146,6 @@ class AuthManager:
         except Exception:
             raise AuthError(f"登录接口返回非 JSON 格式: {resp.text[:300]}")
 
-        # 依据文档：msg_code == 200 表示成功
-        msg_code = body.get("msg_code")
-        if msg_code not in (200, "200", None):
-            raise AuthError(
-                f"登录业务失败: msg_code={msg_code}, msg={body.get('msg')}"
-            )
-
-        # JSONPath 提取 token
         matches = jsonpath_parse(token_jsonpath).find(body)
         if not matches:
             raise AuthError(
@@ -145,102 +153,34 @@ class AuthManager:
             )
 
         token_value = str(matches[0].value)
-        expire_at = time.time() + int(expire_field)
+        expire_at = time.time() + int(expire_seconds)
 
         logger.info(f"[Auth] 登录成功: role={role}, token={token_value[:12]}...")
         return token_value, expire_at, body
 
-    def inject_token(self, role: str = "admin", header_name: str = "token") -> None:
-        """将 Token 注入到 session 和 context"""
+    # ============================================================
+    # 注入
+    # ============================================================
+    def inject_token(
+            self,
+            role: str = "admin",
+            header_name: str = "Authorization",
+            scheme: str = "Bearer",
+    ) -> None:
+        """将 Token 注入到 session 与 context（默认 Authorization: Bearer <token>）"""
         token = self.get_token(role=role)
-        self.client.session.headers.update({header_name: token})
+        header_value = f"{scheme} {token}" if scheme else token
+        self.client.session.headers.update({header_name: header_value})
 
         from common.context import context
         context.set("token", token)
         context.set(f"token_{role}", token)
+        if header_name == "Authorization":
+            context.set("access_token", token)
 
-    # ============================================================
-    # 物流项目：Cookie 认证
-    # ============================================================
-    def login_logistics(self, role: str = "logistics", force_refresh: bool = False) -> Dict[str, str]:
-        """物流项目登录，返回 Cookie 字典"""
-        cache_key = f"{self.env}:{role}:cookie"
-
-        if not force_refresh:
-            with self._lock:
-                cached = self._token_cache.get(cache_key)
-                if cached and cached.is_valid():
-                    return cached.raw.get("cookies", {})
-
-        creds = self._get_credentials(role)
-        login_cfg = self._env_config.get("auth", {}).get("logistics_login", {})
-
-        login_url = login_cfg.get("url", "/api/user/login")
-        cookie_jsonpath = login_cfg.get("cookie_jsonpath")
-        expire_field = login_cfg.get("expire_seconds", 1800)
-
-        payload = {
-            "username": creds["username"],
-            "password": creds["password"],
-        }
-
-        resp = self.client.post(
-            login_url,
-            json=payload,
-            headers={"Content-Type": "application/json"},
-        )
-        if resp.status_code != 200:
-            raise AuthError(f"物流登录失败: HTTP {resp.status_code}, {resp.text[:300]}")
-
-        body = resp.json()
-        if body.get("code") != 20000:
-            raise AuthError(f"物流登录失败: code={body.get('code')}, message={body.get('message')}")
-
-        cookies = dict(resp.cookies) or dict(self.client.session.cookies)
-
-        if not cookies and cookie_jsonpath:
-            matches = jsonpath_parse(cookie_jsonpath).find(body)
-            if matches:
-                cookies = {"JSESSIONID": str(matches[0].value)}
-
-        if not cookies:
-            raise AuthError("物流登录成功，但未获取到任何 Cookie")
-
-        expire_at = time.time() + int(expire_field)
-        with self._lock:
-            self._token_cache[cache_key] = _TokenCache(
-                token="cookie-session",
-                expire_at=expire_at,
-                raw={"cookies": cookies, "body": body},
-            )
-
-        from common.context import context
-        context.set("cookies", cookies)
-        context.set(f"cookies_{role}", cookies)
-
-        logger.info(f"[Auth] 物流登录成功: role={role}, cookies={list(cookies.keys())}")
-        return cookies
-
-    def inject_cookies(self, role: str = "logistics") -> None:
-        """将 Cookie 注入到 session"""
-        cookies = self.login_logistics(role=role)
-        for k, v in cookies.items():
-            self.client.session.cookies.set(k, v)
-
-        cookie_str = "; ".join(f"{k}={v}" for k, v in cookies.items())
-        self.client.session.headers.update({"Cookie": cookie_str})
-
-    # ============================================================
-    # 统一入口
-    # ============================================================
-    def inject_headers(self, role: str = "admin", project: str = "ecommerce") -> None:
-        """统一注入鉴权信息"""
-        if project == "ecommerce":
-            self.inject_token(role=role)
-        elif project == "logistics":
-            self.inject_cookies(role=role)
-        else:
-            raise ValueError(f"未知项目类型: {project}")
+    def inject_headers(self, role: str = "admin") -> None:
+        """统一注入鉴权信息（当前仅 Bearer Token）"""
+        self.inject_token(role=role)
 
     def clear_cache(self, role: Optional[str] = None) -> None:
         """清理 Token 缓存"""

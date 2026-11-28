@@ -25,6 +25,16 @@ pipeline {
             choices: ['smoke', 'incremental', 'full'],
             description: '执行范围：smoke=冒烟；incremental=增量；full=全量'
         )
+        choice(
+            name: 'CASE_TYPE',
+            choices: ['all', 'api', 'scenario'],
+            description: '用例类型：all=全部；api=单接口用例；scenario=场景用例'
+        )
+        string(
+            name: 'CASE',
+            defaultValue: '',
+            description: '指定接口/链路（按 YAML 文件名，逗号分隔，可留空），如 token_obtain,auth_me'
+        )
         string(
             name: 'WORKERS',
             defaultValue: '2',
@@ -183,7 +193,6 @@ pipeline {
             steps {
                 sh """
                     python scripts/dry_run.py \
-                        --env=${params.ENV} \
                         --module=all
                 """
             }
@@ -200,10 +209,10 @@ pipeline {
             }
             steps {
                 script {
-                    // 根据用户选择的 SCOPE 与变更文件，决定运行参数
-                    def runArgs = ""
+                    // 1. 范围参数：smoke / incremental / full
+                    def scopeArgs = ""
                     if (params.SCOPE == 'smoke') {
-                        runArgs = "--tag=smoke"
+                        scopeArgs = "--tag=smoke"
                     } else if (params.SCOPE == 'incremental') {
                         // 增量：由框架根据 changed_files.txt 计算
                         sh """
@@ -213,15 +222,26 @@ pipeline {
                         """
                         def plan = readJSON file: "${ARTIFACT_DIR}/incremental-plan.json"
                         if (plan && plan.files && plan.files.size() > 0) {
-                            runArgs = "--case-files=" + plan.files.join(",")
+                            scopeArgs = "--case-files=" + plan.files.join(",")
                         } else {
                             // 无法匹配依赖，退化为 smoke
                             echo "[INFO] 未匹配到增量文件，退化为 smoke 范围"
-                            runArgs = "--tag=smoke"
+                            scopeArgs = "--tag=smoke"
                         }
                     } else {
-                        runArgs = "--tag=smoke"   // full 也先跑 smoke，防耗时
+                        scopeArgs = "--tag=smoke"   // full 也先跑 smoke，防耗时
                     }
+
+                    // 2. 用例类型 / 指定接口
+                    def caseArgs = ""
+                    if (params.CASE_TYPE && params.CASE_TYPE != 'all') {
+                        caseArgs += "--case-type=${params.CASE_TYPE} "
+                    }
+                    if (params.CASE) {
+                        caseArgs += "--case=${params.CASE} "
+                    }
+
+                    def runArgs = (scopeArgs + " " + caseArgs).trim()
 
                     // 写入临时文件供下一 stage 使用
                     writeFile file: '.run_args', text: runArgs
@@ -274,27 +294,24 @@ pipeline {
             }
             steps {
                 script {
+                    // 1. 由 Allure 结果生成质量报告
+                    sh """
+                        python scripts/quality_report.py \
+                            --allure-dir=${REPORT_DIR} \
+                            --output=${ARTIFACT_DIR}/mr-report.json \
+                            --env=${params.ENV}
+                    """
+
+                    // 2. 门禁判定（失败即阻断本 stage）
                     sh """
                         python scripts/quality_gate.py \
-                            --report-dir=${REPORT_DIR} \
-                            --output=${ARTIFACT_DIR}/mr-report.json \
-                            --mode=mr
+                            --mode=mr \
+                            --quality-report=${ARTIFACT_DIR}/mr-report.json \
+                            --rules=ci/quality-gate-rules.json
                     """
 
                     def report = readJSON file: "${ARTIFACT_DIR}/mr-report.json"
-
-                    // MR 门禁：任何失败即 FAILURE（不降级）
-                    if ((report.failed ?: 0) > 0) {
-                        error("❌ MR 门禁未通过：${report.failed} 个用例失败")
-                    }
-
-                    // 通过率阈值（MR 场景可放宽到 98%）
-                    def passRate = report.pass_rate_value ?: 100
-                    if (passRate < 98) {
-                        error("❌ MR 门禁未通过：通过率 ${report.pass_rate} 低于 98%")
-                    }
-
-                    echo "[OK] MR 门禁通过：${report.passed}/${report.total} 全部通过"
+                    echo "[OK] MR 门禁通过：${report.passed}/${report.total}，通过率 ${report.pass_rate}"
                 }
             }
         }

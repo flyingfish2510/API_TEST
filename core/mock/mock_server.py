@@ -14,6 +14,7 @@ Mock HTTP 服务（MockServer）
 依赖：
     无第三方依赖（仅用 Python 标准库）
 """
+import sys
 import time
 import json
 import socket
@@ -21,6 +22,7 @@ import logging
 import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .mock_loader import MockRule, MockLoader
@@ -69,6 +71,11 @@ class MockRequestHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         request_path = parsed.path
         request_query = urllib.parse.parse_qs(parsed.query)
+
+        # 健康检查端点（供 Docker HEALTHCHECK / 探活脚本使用）
+        if request_path == "/health":
+            self._send_response(200, body={"status": "ok"})
+            return
 
         # 2. 读取请求体
         body_bytes = b""
@@ -368,3 +375,60 @@ class MockServer:
     def __repr__(self) -> str:
         status = "running" if self.is_running() else "stopped"
         return f"<MockServer {self.host}:{self.port} {status} rules={len(self._rules)}>"
+
+
+# ============================================================
+# 独立启动入口（Docker / 本地命令行）
+#   python -m core.mock.mock_server --port=8788
+# ============================================================
+def main() -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="API_TEST Mock Server")
+    parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument("--port", type=int, default=8788)
+    parser.add_argument("--rules-dir", default=None, help="Mock 规则目录（默认取环境配置）")
+    parser.add_argument("--verbose", "-v", action="store_true")
+    args = parser.parse_args()
+
+    if args.verbose:
+        logging.getLogger().setLevel(logging.DEBUG)
+
+    rules_dir = args.rules_dir
+    if rules_dir is None:
+        try:
+            from config import settings
+
+            rules_dir = settings.get("mock.rules_dir", "data/mocks")
+        except Exception:
+            rules_dir = "data/mocks"
+
+    from core.mock.mock_loader import MockLoader
+
+    rules = []
+    rules_path = Path(rules_dir)
+    if rules_path.is_dir():
+        for rule_file in sorted(rules_path.glob("*.json")):
+            try:
+                rules.extend(MockLoader.load(rule_file.name, mock_dir=str(rules_path)))
+            except Exception as e:  # noqa: BLE001
+                logger.warning(f"[MockServer] 规则加载失败 {rule_file.name}: {e}")
+    else:
+        logger.warning(f"[MockServer] 规则目录不存在: {rules_dir}")
+
+    server = MockServer(host=args.host, port=args.port)
+    server.add_rules(rules)
+    server.start()
+    logger.info(f"[MockServer] 已启动: http://{args.host}:{args.port} (规则目录: {rules_dir})")
+
+    try:
+        while True:
+            time.sleep(1)
+    except KeyboardInterrupt:
+        server.stop()
+        logger.info("[MockServer] 已停止")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

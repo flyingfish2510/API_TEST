@@ -75,6 +75,23 @@ DEFAULT_RULES = {
 }
 
 
+# 规则文件字段名 → 代码内部字段名（兼容 *_threshold 命名）
+_RULE_ALIASES = {
+    "pass_rate_threshold": "pass_rate",
+    "p0_pass_rate_threshold": "p0_pass_rate",
+    "p1_pass_rate_threshold": "p1_pass_rate",
+}
+
+
+def _normalize_rules(rules: dict) -> dict:
+    """把 rules 文件里的 *_threshold 别名映射为内部字段名"""
+    normalized = dict(rules)
+    for source, target in _RULE_ALIASES.items():
+        if source in rules and target not in rules:
+            normalized[target] = rules[source]
+    return normalized
+
+
 # ============================================================
 # 门禁判定器
 # ============================================================
@@ -108,7 +125,7 @@ class QualityGate:
             return {}
 
         try:
-            with open(path, "r", encoding="utf-8") as f:
+            with open(path, "r", encoding="utf-8-sig") as f:
                 return json.load(f)
         except Exception as e:
             logger.error(f"{name} 解析失败: {e}")
@@ -117,15 +134,16 @@ class QualityGate:
             return {}
 
     def _load_rules(self) -> dict:
-        """加载门禁规则"""
+        """加载门禁规则（兼容 rules 文件里的 *_threshold 命名）"""
         if self.rules_path and self.rules_path.exists():
             try:
-                with open(self.rules_path, "r", encoding="utf-8") as f:
+                with open(self.rules_path, "r", encoding="utf-8-sig") as f:
                     all_rules = json.load(f)
                 # 兼容两种格式：{mode: {...}} 或 {"modes": {mode: {...}}}
                 if "modes" in all_rules:
                     all_rules = all_rules["modes"]
-                return all_rules.get(self.mode, DEFAULT_RULES.get(self.mode, {}))
+                rules = _normalize_rules(all_rules.get(self.mode, {}) or {})
+                return {**DEFAULT_RULES.get(self.mode, DEFAULT_RULES["daily"]), **rules}
             except Exception as e:
                 logger.warning(f"加载规则文件失败: {e}，使用默认规则")
 

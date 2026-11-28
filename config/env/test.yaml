@@ -1,29 +1,30 @@
 # ============================================================
 # config/env/test.yaml
-# 测试环境配置（本地 flaskServer 联调 / CI 回归）
+# 测试环境配置（联调 / CI 回归）
 # ============================================================
 
 # ---------- 环境元信息 ----------
 env_name: test
-description: "测试环境（flaskServer 本地服务 / CI 回归）"
+description: "测试环境（被测服务联调 / CI 回归）"
 
 # ---------- API 基础配置 ----------
 api:
-  base_url: "http://127.0.0.1:8787"
+  base_url: "http://127.0.0.1:8000"       # 被测服务地址（Django 开发服务器默认端口），按实际部署修改
+  prefix: "/api/v1"                       # 接口统一版本前缀
   timeout: 15
   verify_ssl: false
   retry_times: 2
   read_only: false
 
 # ---------- 数据库配置 ----------
-# 由于当前本地环境没有真实 MySQL，先禁用；如需 db_assert 请改为 true 并填真实信息
+# 当前本地环境没有真实 MySQL，默认禁用；如需 db_assert 请改为 true 并填真实信息
 database:
   enabled: false
   host: "127.0.0.1"
   port: 3306
   user: "root"
   password: ""
-  db_name: "ecommerce_test"
+  db_name: ""
   charset: "utf8mb4"
   pool_size: 10
   echo: false
@@ -38,43 +39,22 @@ redis:
 
 # ---------- 账号体系 ----------
 accounts:
-  admin:
-    username: "test01"
-    password: "admin123"
+  admin:                                  # 正向用例账号（接口文档示例账号）
+    username: "admin"
+    password: "admin12345"
 
-  user:
-    username: "test02"
-    password: "user123"
-
-  logistics:
-    username: "logistics_test"
-    password: "admin123"
-
-  shipper:
-    username: "shipper_test"
-    password: "shipper123"
-
-  group_admin:
-    username: "group_test"
-    password: "group123"
-
-  carrier:
-    username: "carrier_test"
-    password: "carrier123"
+  invalid:                                # 负向用例专用：密码故意错误
+    username: "admin"
+    password: "wrong_password_for_negative_case"
 
 # ---------- 认证接口配置 ----------
 auth:
-  ecommerce_login:
-    url: "/dar/user/login"
-    content_type: "application/x-www-form-urlencoded;charset=UTF-8"
-    token_jsonpath: "$.token"
-    expire_seconds: 3600
-
-  logistics_login:
-    url: "/api/user/login"
-    content_type: "application/json"
-    cookie_jsonpath: ""
-    expire_seconds: 1800
+  jwt:
+    url: "/api/v1/auth/token/"            # 登录取 Token
+    token_jsonpath: "$.access"            # 从响应提取 access token
+    refresh_jsonpath: "$.refresh"         # 从响应提取 refresh token
+    expire_seconds: 300                   # access token 有效期（秒）
+    readonly_account: false
 
 # ---------- 执行策略 ----------
 execution:
@@ -99,6 +79,7 @@ safety:
   allow_write_operations: true
   forbidden_methods: []
   forbidden_urls: []
+  high_risk_urls: []                      # 高危接口清单（按需补充）
 
 # ---------- Mock 服务 ----------
 mock:
@@ -129,7 +110,7 @@ alert:
   channels:
     email:
       enabled: false
-      to: "18507113868@163.com"
+      to: ""
       subject_prefix: "[API_TEST-TEST]"
     dingtalk:
       enabled: false

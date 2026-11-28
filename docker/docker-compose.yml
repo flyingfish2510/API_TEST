@@ -1,54 +1,81 @@
 # ============================================================
 # docker/docker-compose.yml
-# API_TEST 本地/CI 环境编排
+# API_TEST 容器化运行编排
 #
-# 使用方式：
-#   1. 启动全套环境：docker-compose up -d
-#   2. 查看日志：      docker-compose logs -f api-test
-#   3. 执行测试：      docker-compose run --rm api-test
-#   4. 停止环境：      docker-compose down -v
+# 常用命令（在仓库根目录执行）：
+#   docker compose -f docker/docker-compose.yml build api-test
+#   docker compose -f docker/docker-compose.yml run --rm api-test
+#   docker compose -f docker/docker-compose.yml up api-test
+#
+# 可选 profile：
+#   --profile infra   MySQL + Redis（默认不启动，database/redis 关闭时无需）
+#   --profile mock    本地 Mock 服务（data/mocks/ 为空时意义不大）
+#
+# 被测服务：api-test 使用 host 网络，容器内 127.0.0.1:8000 即宿主机服务；
+#          可用环境变量覆盖，如 API_TEST_TEST_API_BASE_URL=http://10.0.0.5:8000（需改回 bridge 网络）
 # ============================================================
 
-version: "3.8"
-
-# ============================================================
-# 服务定义
-# ============================================================
 services:
 
   # ------------------------------------------------------------
-  # 1. 被测服务（flaskServer）
+  # 测试执行器（默认服务）
   # ------------------------------------------------------------
-  flask-server:
-    image: python:3.11-slim
-    container_name: api-test-flask-server
-    working_dir: /app
-    # 假设 flaskServer 源码在当前目录的 ../flaskServer
-    volumes:
-      - ../../flaskServer:/app:ro
-    command: >
-      sh -c "pip install --no-cache-dir flask flask-cors &&
-             python flask_server.py"
-    ports:
-      - "8787:8787"
+  api-test:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: api-test-runner:latest
+    container_name: api-test-runner
+    # 使用 host 网络：容器内 127.0.0.1 即宿主机，避免被测服务
+    # 因 Host 头（host.docker.internal）不在 ALLOWED_HOSTS 中而被拒绝（Django 返回 400）。
+    # 如需连接 compose 内的 mysql/redis 或远程服务，可改回默认 bridge 网络并把
+    # API_TEST_TEST_API_BASE_URL 指向可达地址（同时确保被测服务允许该 Host）。
+    network_mode: host
     environment:
+      # ---- 执行环境 ----
+      API_TEST_ENV: "test"
       TZ: Asia/Shanghai
-      FLASK_ENV: development
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8787/')"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 15s
-    networks:
-      - api-test-net
+
+      # ---- 用例选择（等价于 Jenkins 的 CASE_TYPE / CASE 参数）----
+      MODULE: "all"            # all / ecommerce
+      CASE_TYPE: "all"         # all / api / scenario
+      CASE: ""                 # 指定接口/链路，逗号分隔，如 token_obtain,auth_me
+
+      # ---- 执行参数 ----
+      WORKERS: "4"
+      RETRY: "0"
+      TIMEOUT_PER_CASE: "60"
+
+      # ---- 报告输出 ----
+      REPORT_DIR: "reports/allure-results"
+      JUNIT_DIR: "reports/junit"
+
+      # ---- 被测服务地址（默认宿主机 8000 端口）----
+      API_TEST_TEST_API_BASE_URL: "http://127.0.0.1:8000"
+
+      # ---- 数据库/Redis（profile infra 启动时才需要）----
+      API_TEST_TEST_DATABASE_HOST: "127.0.0.1"
+      API_TEST_TEST_DATABASE_PORT: "3306"
+      API_TEST_TEST_DATABASE_USER: "test_user"
+      API_TEST_TEST_DATABASE_PASSWORD: "test123"
+      API_TEST_TEST_REDIS_HOST: "127.0.0.1"
+      API_TEST_TEST_REDIS_PORT: "6379"
+    volumes:
+      # 用例与数据资产挂载，改 YAML 无需重新构建镜像
+      - ../testcases:/app/testcases
+      - ../data:/app/data
+      # 测试产物回填宿主机
+      - ../reports:/app/reports
+    command: >
+      sh -c "python run.py --ci --env=$${API_TEST_ENV} --module=$${MODULE} --case-type=$${CASE_TYPE} --case=$${CASE} --workers=$${WORKERS} --retry=$${RETRY} --timeout-per-case=$${TIMEOUT_PER_CASE} --report-dir=$${REPORT_DIR} --junit-dir=$${JUNIT_DIR}"
 
   # ------------------------------------------------------------
-  # 2. MySQL 数据库
+  # MySQL（可选，--profile infra）
   # ------------------------------------------------------------
   mysql:
     image: mysql:8.0
     container_name: api-test-mysql
+    profiles: ["infra"]
     environment:
       MYSQL_ROOT_PASSWORD: root123
       MYSQL_DATABASE: ecommerce_test
@@ -63,8 +90,6 @@ services:
       - "3306:3306"
     volumes:
       - mysql-data:/var/lib/mysql
-      # 初始化 SQL（可选）
-      # - ../data/db-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot123"]
       interval: 10s
@@ -75,11 +100,12 @@ services:
       - api-test-net
 
   # ------------------------------------------------------------
-  # 3. Redis 缓存
+  # Redis（可选，--profile infra）
   # ------------------------------------------------------------
   redis:
     image: redis:7-alpine
     container_name: api-test-redis
+    profiles: ["infra"]
     command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "6379:6379"
@@ -94,24 +120,25 @@ services:
       - api-test-net
 
   # ------------------------------------------------------------
-  # 4. Mock Server（独立进程，用于调试）
+  # Mock Server（可选，--profile mock）
+  #   规则目录：data/mocks/（为空时只提供 /health）
   # ------------------------------------------------------------
   mock-server:
     build:
       context: ..
       dockerfile: docker/mock-server.Dockerfile
+    image: api-test-mock:latest
     container_name: api-test-mock
+    profiles: ["mock"]
     ports:
-      - "8788:8788"    # 支付网关
-      - "8789:8789"    # 短信服务
-      - "8790:8790"    # SRM 物流
+      - "8788:8788"
     environment:
-      MOCK_RULES_DIR: /app/data/mocks
+      MOCK_PORT: "8788"
       TZ: Asia/Shanghai
     volumes:
       - ../data/mocks:/app/data/mocks:ro
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8788/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8788/health', timeout=3)"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -119,79 +146,10 @@ services:
     networks:
       - api-test-net
 
-  # ------------------------------------------------------------
-  # 5. 测试执行器
-  # ------------------------------------------------------------
-  api-test:
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile
-    container_name: api-test-runner
-    depends_on:
-      flask-server:
-        condition: service_healthy
-      mysql:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    environment:
-      # ---- 环境配置 ----
-      API_TEST_ENV: test
-      TZ: Asia/Shanghai
-
-      # ---- 数据库连接 ----
-      API_TEST_TEST_DATABASE_HOST: mysql
-      API_TEST_TEST_DATABASE_PORT: "3306"
-      API_TEST_TEST_DATABASE_USER: test_user
-      API_TEST_TEST_DATABASE_PASSWORD: test123
-      API_TEST_TEST_DATABASE_DB_NAME: ecommerce_test
-
-      # ---- Redis 连接 ----
-      API_TEST_TEST_REDIS_HOST: redis
-      API_TEST_TEST_REDIS_PORT: "6379"
-
-      # ---- 被测服务地址 ----
-      API_TEST_TEST_API_BASE_URL: "http://flask-server:8787"
-
-      # ---- 外部 Mock 服务 ----
-      PAYMENT_GATEWAY_URL: "http://mock-server:8788"
-      SMS_SERVICE_URL: "http://mock-server:8789"
-      SRM_SERVICE_URL: "http://mock-server:8790"
-
-      # ---- 执行参数 ----
-      WORKERS: "4"
-      RETRY: "2"
-
-    volumes:
-      # 挂载测试产物（宿主机可直接查看报告）
-      - ../reports:/app/reports
-      # 挂载测试用例（不重新构建镜像也能更新用例）
-      - ../testcases:/app/testcases
-      # 挂载数据资产
-      - ../data:/app/data
-    command: >
-      sh -c "
-        pytest testcases/ 
-          --env=test 
-          --workers=\$WORKERS 
-          --retry=\$RETRY 
-          --alluredir=reports/allure-results 
-          --junit-xml=reports/junit/junit.xml 
-          -v
-      "
-    networks:
-      - api-test-net
-
-# ============================================================
-# 网络
-# ============================================================
 networks:
   api-test-net:
     driver: bridge
 
-# ============================================================
-# 数据卷（持久化）
-# ============================================================
 volumes:
   mysql-data:
     driver: local

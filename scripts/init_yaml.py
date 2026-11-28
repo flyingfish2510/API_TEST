@@ -6,18 +6,18 @@ YAML 测试用例骨架自动生成脚本
 
 功能：
     1. 从 Swagger/OpenAPI 生成 YAML 骨架（主要功能）
-    2. 按 tag 批量生成（如电商、物流分模块）
+    2. 按 tag 批量生成（每个 tag 一个目录）
     3. 自动推断请求参数类型（必填/可选、类型）
-    4. 自动补充通用断言（status_code / error_code）
+    4. 自动补充通用断言（status_code）
     5. 保留 TODO 标记供人工补充
     6. 支持 --dry-run 预览
 
 用法：
     # 从 Swagger 生成单模块
-    python scripts/init_yaml.py --swagger=api.json --tag=ecommerce --output-dir=testcases/ecommerce
+    python scripts/init_yaml.py --swagger=api.json --tag=ecommerce --output-dir=testcases/ecommerce/api
 
     # 从 Swagger 生成并指定文件名
-    python scripts/init_yaml.py --swagger=api.json --path="/dar/user/login" --output=testcases/ecommerce/user_login.yaml
+    python scripts/init_yaml.py --swagger=api.json --path="/api/v1/auth/token/" --output=testcases/ecommerce/api/auth/token_obtain.yaml
 
     # 批量生成（每个 tag 一个目录）
     python scripts/init_yaml.py --swagger=api.json --all-tags --output-dir=testcases
@@ -58,7 +58,7 @@ FIELD_VALUE_MAP = {
     r"token": "{{token}}",
 
     # 订单相关
-    r"goods_?id|product_?id": "18382788819",
+    r"goods_?id|product_?id": 1,
     r"number|count|quantity|num": 1,
     r"order_?no|order_?number|out_trade_no": "{{order_no}}",
     r"user_?id": "{{user_id}}",
@@ -67,16 +67,6 @@ FIELD_VALUE_MAP = {
     r"remark|comment|desc": "自动化测试数据-{{faker.uuid}}",
     r"address|addr": "{{faker.address}}",
     r"consignee|receiver": "{{faker.name}}",
-
-    # 物流相关
-    r"carrier_?id": "{{carrier_id}}",
-    r"order_?id": "{{order_no}}",
-    r"schedule_?no": "{{schedule_no}}",
-    r"item_?id|material_?id": "1676511586856882178",
-    r"dispatch_?num": 50,
-    r"vehicle_?no": "川A{{faker.regexify('[0-9]{5}')}}",
-    r"driver_?name": "{{faker.name}}",
-    r"driver_?phone": "{{faker.unique_phone}}",
 
     # 通用
     r"id$|_id$": 1,
@@ -87,36 +77,12 @@ FIELD_VALUE_MAP = {
     r"action_?time|start_?time|end_?time": "{{time.now_str}}",
 }
 
-# 已知接口的默认断言
-INTERFACE_ASSERTIONS = {
-    "/dar/user/login": {
-        "extract": {"token": "$.token"},
-        "assertions": [
-            {"eq": ["$.msg_code", 200]},
-            {"contains": ["$.msg", "成功"]},
-            {"not_null": ["$.token"]},
-        ],
-    },
-    "/char/user/addUser": {
-        "assertions": [
-            {"eq": ["$.msg_code", 200]},
-        ],
-    },
-    "/coupApply/cms/placeAnOrder": {
-        "extract": {"order_no": "$.orderNumber", "user_id": "$.userId"},
-        "assertions": [
-            {"eq": ["$.error_code", "0000"]},
-            {"regex": ["$.orderNumber", "^\\d{20,22}$"]},
-        ],
-    },
-    "/api/order/customer/orderPlan/create": {
-        "extract": {"order_no": "$.orderNo"},
-        "assertions": [
-            {"eq": ["$.code", 20000]},
-            {"not_null": ["$.orderNo"]},
-        ],
-    },
-}
+# 已知接口的默认断言（按被测系统的接口契约补充，例：）
+#     "/api/v1/auth/token/": {
+#         "extract": {"access_token": "$.access"},
+#         "assertions": [{"not_null": ["$.access"]}],
+#     },
+INTERFACE_ASSERTIONS = {}
 
 
 # ============================================================
@@ -340,32 +306,12 @@ class YamlGenerator:
         extract = {}
         assertions = [{"eq": ["status_code", 200]}]
 
-        # 已知接口断言
+        # 已知接口断言（在 INTERFACE_ASSERTIONS 中登记后生效）
         for known_path, config in INTERFACE_ASSERTIONS.items():
             if path == known_path:
                 extract.update(config.get("extract", {}))
                 assertions.extend(config.get("assertions", []))
                 return extract, assertions
-
-        # 通用推断
-        if "/logistics/" in path or "/srm/" in path:
-            assertions.extend([
-                {"eq": ["$.code", 20000]},
-                {"contains": ["$.message", "成功"]},
-            ])
-        elif "/coupApply/" in path or "/char/" in path:
-            assertions.extend([
-                {"eq": ["$.error_code", "0000"]},
-            ])
-        elif "/dar/" in path:
-            assertions.append({"eq": ["$.msg_code", 200]})
-
-        # 智能提取 orderNo
-        if any(kw in path for kw in ["placeAnOrder", "orderPlan", "create"]):
-            if "/logistics/" in path:
-                extract["order_no"] = "$.orderNo"
-            else:
-                extract["order_no"] = "$.orderNumber"
 
         return extract, assertions
 
@@ -397,13 +343,13 @@ class YamlGenerator:
             "",
         ]
 
-        # 如果涉及认证，加 setup
-        if "/char/" in path or "/coupApply/" in path:
-            lines.extend([
-                "- setup:",
-                f"    - include: \"admin_login.yaml\"   # TODO: 如已通过 Context 注入 token 可删",
-                "",
-            ])
+        # 需要鉴权的接口：留一行注释提示，按实际鉴权方式补充
+        lines.extend([
+            "# 如需鉴权，取消下面注释并按实际方式填写：",
+            "#     headers:",
+            "#       Authorization: \"Bearer {{access_token}}\"",
+            "",
+        ])
 
         # test 节点
         lines.append("- test:")
@@ -530,11 +476,11 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 示例：
-    # 从 Swagger 生成电商模块
-    python scripts/init_yaml.py --swagger=api.json --tag=ecommerce --output-dir=testcases/ecommerce
+    # 从 Swagger 生成电商模块（单接口用例）
+    python scripts/init_yaml.py --swagger=api.json --tag=ecommerce --output-dir=testcases/ecommerce/api
 
     # 生成单个接口
-    python scripts/init_yaml.py --swagger=api.json --path=/dar/user/login --output=testcases/ecommerce/user_login.yaml
+    python scripts/init_yaml.py --swagger=api.json --path=/api/v1/auth/token/ --output=testcases/ecommerce/api/auth/token_obtain.yaml
 
     # 按所有 tag 批量生成
     python scripts/init_yaml.py --swagger=api.json --all-tags --output-dir=testcases

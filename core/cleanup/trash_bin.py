@@ -11,7 +11,7 @@ core/cleanup/trash_bin.py
     4. 生成清理结果报告
 
 支持的资源清理方式：
-    - 调用 API 删除（如 DELETE /char/user/deleteUser）
+    - 调用 API 删除（在 CleanupStrategy.DEFAULT_API_MAP 中按被测系统补充）
     - 执行 SQL 删除（如 DELETE FROM orders WHERE ...）
 
 用法：
@@ -39,13 +39,10 @@ logger = logging.getLogger(__name__)
 # 资源类型枚举（与业务对齐）
 # ============================================================
 class ResourceType(str, Enum):
-    """支持的资源类型"""
-    USER = "user"  # 电商-用户
-    ORDER = "order"  # 电商-订单
-    CARRIER = "carrier"  # 物流-承运商
-    PAYMENT = "payment"  # 电商-支付流水
-    LOGISTICS_ORDER = "logistics_order"  # 物流-订单
-    COST_BILL = "cost_bill"  # 物流-对账单
+    """支持的资源类型（按被测系统的业务对象扩展）"""
+    USER = "user"  # 用户
+    ORDER = "order"  # 订单
+    PAYMENT = "payment"  # 支付流水
     CUSTOM = "custom"  # 自定义（使用显式清理方法）
 
 
@@ -79,27 +76,19 @@ class TrashItem:
 class CleanupStrategy:
     """清理策略（决定某个资源通过什么方式清理）"""
 
-    # 默认清理接口映射（对应你的接口文档）
-    DEFAULT_API_MAP = {
-        ResourceType.USER: {
-            "method": "POST",
-            "url": "/char/user/deleteUser",
-            "payload_tpl": {"user_id": "{id}"},
-        },
-        ResourceType.CARRIER: {
-            "method": "POST",
-            "url": "/api/user/pc/carrier/carrier/delete",
-            "payload_tpl": {"carrierId": "{id}"},
-        },
-        # 订单、物流单通常没有删除接口，用 SQL 兜底
-    }
+    # API 清理映射：按被测系统的删除接口补充，未配置的类型会回落到 SQL 或跳过
+    # 示例：
+    #     ResourceType.USER: {
+    #         "method": "DELETE",
+    #         "url": "/api/v1/users/{id}/",
+    #         "payload_tpl": {},
+    #     },
+    DEFAULT_API_MAP = {}
 
-    # 默认 SQL 清理映射
+    # 默认 SQL 清理映射（表名/字段名需与实际库表一致）
     DEFAULT_SQL_MAP = {
         ResourceType.ORDER: "DELETE FROM orders WHERE order_number = '{id}'",
         ResourceType.PAYMENT: "DELETE FROM payments WHERE order_number = '{id}'",
-        ResourceType.LOGISTICS_ORDER: "DELETE FROM logistics_order WHERE order_no = '{id}'",
-        ResourceType.COST_BILL: "DELETE FROM cost_bill WHERE bill_no = '{id}'",
     }
 
 
@@ -262,7 +251,7 @@ class TrashBin:
 
         # 清理是系统级操作，使用 admin 账号执行
         auth = AuthManager(client, env=settings.env_name)
-        auth.inject_headers(role="admin", project="ecommerce")
+        auth.inject_headers(role="admin")
 
         # 渲染 payload 模板
         payload = {}
@@ -278,14 +267,6 @@ class TrashBin:
 
         if resp.status_code >= 400:
             raise RuntimeError(f"API 返回异常状态码: {resp.status_code} - {resp.text[:200]}")
-
-        # 电商删除接口返回 msg_code == 200 表示成功
-        try:
-            body = resp.json()
-            if "msg_code" in body and body["msg_code"] != 200:
-                raise RuntimeError(f"业务失败: {body.get('msg')}")
-        except Exception:
-            pass  # 非 JSON 响应不校验业务码
 
     @classmethod
     def _cleanup_via_sql(cls, item: TrashItem, sql_tpl: str) -> None:

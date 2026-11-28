@@ -3,8 +3,7 @@
 # 预发布 / 用户验收测试（UAT）环境配置
 #
 # 使用场景：生产上线前的最终验证、业务人员 UAT 验收
-# 执行命令：python run.py --env=uat --tag=regression
-# 特性：配置逼近生产（HTTPS、SSL校验），但允许完整读写
+# 特性：配置逼近生产（HTTPS、SSL 校验），允许完整读写
 # ============================================================
 
 # ---------- 环境元信息 ----------
@@ -13,8 +12,8 @@ description: "预发布（UAT）环境（配置逼近生产，允许业务验证
 
 # ---------- API 基础配置 ----------
 api:
-  # 预发布通常使用与生产相同的域名体系，仅前缀不同
   base_url: "https://uat-api.yourcompany.com"
+  prefix: "/api/v1"
   timeout: 15
   verify_ssl: true                         # UAT 必须校验 SSL（模拟生产）
   retry_times: 1                           # 网络重试 1 次
@@ -28,7 +27,7 @@ database:
   port: 3306
   user: "__FROM_CREDENTIALS__"              # Jenkins Credentials 注入
   password: "__FROM_CREDENTIALS__"
-  db_name: "ecommerce_uat"
+  db_name: ""
   charset: "utf8mb4"
   pool_size: 10
   echo: false
@@ -43,45 +42,24 @@ redis:
   password: ""                              # 如有密码则填写
 
 # ---------- 账号体系 ----------
-# UAT 环境使用专门的验收账号，绝不与生产或测试共用
+# UAT 使用专门的验收账号，绝不与生产或测试共用
 accounts:
   admin:
     username: "uat_admin"
     password: "__FROM_CREDENTIALS__"
 
-  user:
-    username: "uat_user01"
-    password: "__FROM_CREDENTIALS__"
-
-  logistics:
-    username: "uat_logistics"
-    password: "__FROM_CREDENTIALS__"
-
-  shipper:
-    username: "uat_shipper"
-    password: "__FROM_CREDENTIALS__"
-
-  group_admin:
-    username: "uat_group_admin"
-    password: "__FROM_CREDENTIALS__"
-
-  carrier:
-    username: "uat_carrier"
-    password: "__FROM_CREDENTIALS__"
+  invalid:                                  # 负向用例专用：密码故意错误
+    username: "uat_admin"
+    password: "wrong_password_for_negative_case"
 
 # ---------- 认证接口配置 ----------
 auth:
-  ecommerce_login:
-    url: "/dar/user/login"                                  # 对齐接口文档
-    content_type: "application/x-www-form-urlencoded;charset=UTF-8"
-    token_jsonpath: "$.token"
-    expire_seconds: 7200                                    # UAT 会话通常更长
-
-  logistics_login:
-    url: "/api/user/login"
-    content_type: "application/json"
-    cookie_jsonpath: ""
-    expire_seconds: 3600
+  jwt:
+    url: "/api/v1/auth/token/"
+    token_jsonpath: "$.access"
+    refresh_jsonpath: "$.refresh"
+    expire_seconds: 300                     # 与生产保持一致的短有效期
+    readonly_account: false
 
 # ---------- 执行策略 ----------
 execution:
@@ -106,11 +84,11 @@ safety:
   allow_write_operations: true
   # UAT 环境虽然允许写，但明确列出高危接口，方便审计
   high_risk_urls:
-    - "/char/user/deleteUser"
-    - "/coupApply/cms/orderPay"
-    - "/api/order/pc/cost/receiveCost/create/bill"
+    - "/api/v1/auth/token/"                # 登录取 Token（POST）
   # 高危接口执行时打印审计日志
   audit_log_for_high_risk: true
+  forbidden_methods: []
+  forbidden_urls: []
 
 # ---------- Mock 服务 ----------
 mock:
@@ -142,7 +120,6 @@ alert:
     email:
       enabled: true
       to:
-        - "18507113868@163.com"
         - "qa-lead@yourcompany.com"
         - "product-owner@yourcompany.com"
       subject_prefix: "[API_TEST-UAT]"
