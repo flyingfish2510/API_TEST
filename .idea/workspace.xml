@@ -2,9 +2,42 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="e2d4e193-308f-477a-bf97-4c5207fb623e" name="更改" comment="接口自动化测试">
+      <change beforePath="$PROJECT_DIR$/.env.example" beforeDir="false" afterPath="$PROJECT_DIR$/.env.example" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ci/Jenkinsfile.compose" beforeDir="false" afterPath="$PROJECT_DIR$/ci/Jenkinsfile.compose" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ci/Jenkinsfile.daily" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ci/Jenkinsfile.inspection" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ci/Jenkinsfile.mr" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ci/Jenkinsfile.release" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/common/client/auth.py" beforeDir="false" afterPath="$PROJECT_DIR$/common/client/auth.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/common/client/http_client.py" beforeDir="false" afterPath="$PROJECT_DIR$/common/client/http_client.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/config/settings.py" beforeDir="false" afterPath="$PROJECT_DIR$/config/settings.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/core/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/plugins/pytest_plugins.py" beforeDir="false" afterPath="$PROJECT_DIR$/core/plugins/pytest_plugins.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/reporter/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/core/reporter/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/reporter/quality_reporter.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/docker/Dockerfile" beforeDir="false" afterPath="$PROJECT_DIR$/docker/Dockerfile" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docker/jenkins/docker-compose.yml" beforeDir="false" afterPath="$PROJECT_DIR$/docker/jenkins/docker-compose.yml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/docker/jenkins/init.groovy.d/01-api-test-setup.groovy" beforeDir="false" afterPath="$PROJECT_DIR$/docker/jenkins/init.groovy.d/01-api-test-setup.groovy" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docker/jenkins/plugins.lock" beforeDir="false" afterPath="$PROJECT_DIR$/docker/jenkins/plugins.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docker/mock-server.Dockerfile" beforeDir="false" afterPath="$PROJECT_DIR$/docker/mock-server.Dockerfile" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/architecture.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/architecture.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/ci-integration.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/ci-integration.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/env-management.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/env-management.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/docs/jenkins.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/jenkins.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/running.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/running.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/run.py" beforeDir="false" afterPath="$PROJECT_DIR$/run.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/baseline_compare.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/baseline_compare.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/clean_reports.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/clean_reports.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/dry_run.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/dry_run.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/generate_mock.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/generate_mock.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/health_check.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/health_check.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/incremental_plan.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/incremental_plan.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/init_yaml.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/init_yaml.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/notify.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/quality_gate.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/quality_gate.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/quality_report.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/quality_report.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -167,7 +200,23 @@
       <option name="project" value="LOCAL" />
       <updated>1795857438770</updated>
     </task>
-    <option name="localTasksCounter" value="8" />
+    <task id="LOCAL-00008" summary="接口自动化测试">
+      <option name="closed" value="true" />
+      <created>1795858627655</created>
+      <option name="number" value="00008" />
+      <option name="presentableId" value="LOCAL-00008" />
+      <option name="project" value="LOCAL" />
+      <updated>1795858627655</updated>
+    </task>
+    <task id="LOCAL-00009" summary="接口自动化测试">
+      <option name="closed" value="true" />
+      <created>1795858639529</created>
+      <option name="number" value="00009" />
+      <option name="presentableId" value="LOCAL-00009" />
+      <option name="project" value="LOCAL" />
+      <updated>1795858639529</updated>
+    </task>
+    <option name="localTasksCounter" value="10" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
