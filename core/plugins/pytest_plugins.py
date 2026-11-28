@@ -66,7 +66,7 @@ class YamlItem(pytest.Item):
     """
     def setup(self):
         """获取 Session 级依赖（懒加载，避免重复创建）"""
-        # pytest.Item 没有 _request，需通过 session 的 fixture 管理器拿 Session 级 fixture
+        # pytest.Item 没有公开的 request 对象，这里通过 fixturemanager 解析 Session 级 fixture
         fm = self.session._fixturemanager
         self._api_client = self._get_session_fixture("api_client", fm)
         self._auth_manager = self._get_session_fixture("auth_manager", fm)
@@ -77,9 +77,24 @@ class YamlItem(pytest.Item):
             from config import settings
             self._api_client = HttpClient(base_url=settings.get("api.base_url"))
 
+        if self._auth_manager is None:
+            # 同上：fixture 解析失败时兜底创建，避免用例直接 AttributeError
+            try:
+                from common.client import AuthManager
+                from config import get_current_env
+                self._auth_manager = AuthManager(
+                    self._api_client, env=get_current_env()
+                )
+            except Exception as e:  # noqa: BLE001
+                logger.warning(f"[YamlItem] 创建 AuthManager 失败（忽略）: {e}")
+
     def _get_session_fixture(self, name, fixturemanager):
-        """从 Session 作用域解析并实例化一个 fixture（不存在则返回 None）"""
-        from _pytest.fixtures import FixtureDef  # noqa: F401
+        """
+        从 Session 作用域解析并实例化一个 fixture（不存在/失败则返回 None）
+
+        注意：这里用到 pytest 内部 API（FixtureRequest/`_ispytest`），
+        因此上层保留了「解析失败则自行创建」的兜底逻辑；升级 pytest 后需回归验证。
+        """
         try:
             # 在 item 自身作用域查找 fixturedef
             fixturedefs = fixturemanager.getfixturedefs(name, self.nodeid)
@@ -87,14 +102,10 @@ class YamlItem(pytest.Item):
                 fixturedefs = fixturemanager.getfixturedefs(name, self.parent.nodeid)
             if not fixturedefs:
                 return None
-            fixturedef = fixturedefs[-1]
-            # 通过 request 机制实例化：借用 session 的 _request 不通用，
-            # 此处直接调用 fixture 函数（仅适用于无参数或仅依赖已存在 fixture 的简单情况）
-            # 更稳妥：用 FixtureRequest
             from _pytest.fixtures import FixtureRequest
             request = FixtureRequest(self, _ispytest=True)
             return request.getfixturevalue(name)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.debug(f"[YamlItem] 解析 Session fixture '{name}' 失败: {e}")
             return None
 

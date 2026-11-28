@@ -57,6 +57,11 @@ def _pick_baseline(baseline_dir: Path, current: Path) -> Path:
 
 
 def main():
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     parser = argparse.ArgumentParser(description="对比质量报告与基线，计算新增失败")
     parser.add_argument("--current", required=True, help="本次质量报告 JSON")
     parser.add_argument("--baseline-dir", required=True, help="基线报告所在目录")

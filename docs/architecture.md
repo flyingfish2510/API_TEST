@@ -51,7 +51,7 @@ YamlItem 持久化登录态（token / cookies → 全局 context）
 - **生产安全守卫**：`EnvGuard` 代码级拦截生产写操作、高危 SQL
 - **数据治理闭环**：`TrashBin` 逆序清理 + `variables` 造数 + 快照基线
 - **断言可插拔**：`AssertFactory.register()` 扩展新断言
-- **可观测**：Trace-ID 全链路、Allure 步骤级附件、QualityReporter 多维统计
+- **可观测**：Trace-ID 全链路、Allure 步骤级附件、quality-report 多维统计
 - **CI 深度适配**：Git diff 增量执行、四档质量门禁
 
 ## 五、相关文档

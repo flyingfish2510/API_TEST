@@ -352,6 +352,11 @@ class MockGenerator:
 # CLI
 # ============================================================
 def main():
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     parser = argparse.ArgumentParser(
         description="从 Swagger 自动生成 Mock 规则文件",
         formatter_class=argparse.RawDescriptionHelpFormatter,

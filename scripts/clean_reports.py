@@ -385,6 +385,11 @@ class ReportCleaner:
 # CLI 入口
 # ============================================================
 def main():
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     parser = argparse.ArgumentParser(
         description="清理 API_TEST 测试报告与历史数据",
         formatter_class=argparse.RawDescriptionHelpFormatter,

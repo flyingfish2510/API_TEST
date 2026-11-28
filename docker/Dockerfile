@@ -14,10 +14,12 @@
 FROM python:3.11-slim AS base
 
 # ---------- 元数据 ----------
+ARG BUILD_HASH=dev
 LABEL maintainer="QA Team <qa@yourcompany.com>" \
       framework="API_TEST" \
       version="1.0.0" \
-      description="API_TEST 企业级接口自动化测试执行器"
+      description="API_TEST 企业级接口自动化测试执行器" \
+      build-hash="${BUILD_HASH}"
 
 # ---------- 环境变量 ----------
 ENV PYTHONUNBUFFERED=1 \
@@ -39,12 +41,12 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR ${APP_HOME}
 
 # ---------- 1. 先复制依赖清单（利用缓存）----------
-COPY requirements.txt ./
+COPY requirements.txt requirements.lock ./
 
 # ---------- 2. 安装 Python 依赖（依赖层，缓存命中率高）----------
 # 默认使用清华镜像加速；如需官方源：--build-arg PIP_INDEX_URL=https://pypi.org/simple
 ARG PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
-RUN pip install --no-cache-dir -i ${PIP_INDEX_URL} -r requirements.txt
+RUN pip install --no-cache-dir -i ${PIP_INDEX_URL} -r requirements.lock
 
 # ---------- 3. 创建运行时目录（在 .dockerignore 中被排除，但这里需要预建）----------
 RUN mkdir -p \

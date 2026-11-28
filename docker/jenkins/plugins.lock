@@ -62,5 +62,5 @@ workflow-multibranch|842.v3a_b_59b_57b_e6e|https://mirrors.tuna.tsinghua.edu.cn/
 workflow-scm-step|487.v41313a_96b_65d|https://mirrors.tuna.tsinghua.edu.cn/jenkins/plugins/workflow-scm-step/487.v41313a_96b_65d/workflow-scm-step.hpi
 workflow-step-api|724.v538c2362b_dfb_|https://mirrors.tuna.tsinghua.edu.cn/jenkins/plugins/workflow-step-api/724.v538c2362b_dfb_/workflow-step-api.hpi
 workflow-support|1015.v785e5a_b_b_8b_22|https://mirrors.tuna.tsinghua.edu.cn/jenkins/plugins/workflow-support/1015.v785e5a_b_b_8b_22/workflow-support.hpi
-allure-jenkins-plugin|2.30.2|https://mirrors.tuna.tsinghua.edu.cn/jenkins/plugins/allure-jenkins-plugin/2.30.2/allure-jenkins-plugin.hpi
+allure-jenkins-plugin|3.11.0|https://mirrors.tuna.tsinghua.edu.cn/jenkins/plugins/allure-jenkins-plugin/3.11.0/allure-jenkins-plugin.hpi
 matrix-project|785.v06b_7f47b_c631|https://mirrors.tuna.tsinghua.edu.cn/jenkins/plugins/matrix-project/785.v06b_7f47b_c631/matrix-project.hpi

@@ -21,15 +21,15 @@ docker compose -f docker/jenkins/docker-compose.yml down -v
 
 | 项 | 值 |
 |---|---|
-| 访问地址 | http://localhost:8081 |
-| 账号 | `admin` / `ChangeMe_123`（compose 里 `JENKINS_ADMIN_PASSWORD` 可改） |
+| 访问地址 | http://127.0.0.1:8081（默认只绑本机；`JENKINS_BIND_IP=0.0.0.0` 可开放局域网） |
+| 账号 | `admin`；新数据卷自动生成随机密码（见 `/var/jenkins_home/admin-initial-password.txt`），已有数据卷沿用原密码；`JENKINS_ADMIN_PASSWORD` 仅首次创建时生效；已有实例请在 Web UI 修改 |
 | compose 项目 | `api-test-jenkins` |
 | 数据卷 | `api-test-jenkins_jenkins_home` |
 
 ## 二、首次使用（登录 → Build with Parameters → 选参数 → Build）
 
 1. **登录**：浏览器打开 http://localhost:8081 ，会先跳到 `Sign in` 页面（匿名用户没有读权限，这是预期行为；未登录时看不到运行入口也属正常）。
-   - 账号 `admin`，密码 `ChangeMe_123`
+   - 账号 `admin`；密码见 `admin-initial-password.txt`（新实例）或原密码（已有实例）
    - 建议勾选 **Keep me signed in**，避免会话过期后又被重定向
 2. **进入作业**：登录后打开 `API_TEST`（首页顶部也有「运行」链接）。
 3. **点击 Build with Parameters**：位置在作业页左侧菜单（`Status` 下方、`Configure` 上方）。
@@ -68,9 +68,10 @@ docker compose -f docker/jenkins/docker-compose.yml down -v
 流水线（`ci/Jenkinsfile.compose`）：
 
 1. **Prepare**：清理 `/ci-artifacts/reports`，确认容器内 docker / compose 可用
-2. **Build Runner Image**：`docker compose build api-test`
-3. **Run Tests**：`docker compose run --rm -T -e CASE_TYPE=${params.CASE_TYPE} ... api-test`
-4. **Post**：
+2. **Build Runner Image**：按源码 hash 判断，未变化时跳过重建（变化时才 `docker compose build`）
+3. **Framework Unit Tests**：在 runner 镜像内执行 `pytest tests -q`（框架自身单测，离线）
+4. **Run Tests**：`docker compose run --rm -T -e CASE_TYPE=${params.CASE_TYPE} ... api-test`
+5. **Post**：
    - `junit` 展示 `reports/junit/junit.xml`（通过率 / 趋势）
    - `allure` 生成并发布 Allure 报告（构建页「Allure Report」）
    - 归档 `reports/**`（含 `allure-results`）
@@ -87,7 +88,7 @@ curl -u admin:ChangeMe_123 -X POST \
 
 | 组件 | 版本 / 来源 |
 |---|---|
-| 插件 `allure-jenkins-plugin` | 2.30.2（清华 Jenkins 插件镜像） |
+| 插件 `allure-jenkins-plugin` | 3.11.0（清华 Jenkins 插件镜像） |
 | 插件依赖 `matrix-project`、`junit`、`structs`、`script-security` | 清华镜像，版本已在 `plugins.lock` 固定 |
 | Allure CLI | 2.29.0，来自**阿里云 Maven 镜像**（`io.qameta.allure:allure-commandline`） |
 

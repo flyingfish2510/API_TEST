@@ -40,7 +40,27 @@ pipeline {
             steps {
                 sh '''
                     cd $PROJECT_DIR
-                    docker compose $COMPOSE_FILES build api-test
+                    HASH=$(find core common config tests -type f -print0 \
+                           | sort -z | xargs -0 cat \
+                           | sha256sum | cut -c1-16)
+                    CURRENT=$(docker image inspect -f '{{ index .Config.Labels "build-hash" }}' \
+                              api-test-runner:latest 2>/dev/null || true)
+                    if [ "$CURRENT" != "$HASH" ]; then
+                        echo "[build] runner 镜像需要更新: ${CURRENT:-<none>} -> $HASH"
+                        docker compose $COMPOSE_FILES build \
+                            --build-arg BUILD_HASH="$HASH" api-test
+                    else
+                        echo "[skip] runner 镜像已是最新（$HASH）"
+                    fi
+                '''
+            }
+        }
+
+        stage('Framework Unit Tests') {
+            steps {
+                sh '''
+                    cd $PROJECT_DIR
+                    docker compose $COMPOSE_FILES run --rm -T api-test python -m pytest tests -q
                 '''
             }
         }

@@ -471,6 +471,11 @@ class YamlGenerator:
 # CLI
 # ============================================================
 def main():
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     parser = argparse.ArgumentParser(
         description="API_TEST YAML 用例骨架生成工具",
         formatter_class=argparse.RawDescriptionHelpFormatter,

@@ -10,7 +10,7 @@ core/__init__.py
     - 数据契约（RequestConfig, CaseResult 等 Pydantic 模型）
     - 数据回收（TrashBin）
     - 外部打桩（MockServer, MockLoader）
-    - 报告装配（AllureAttacher, QualityReporter）
+    - 报告装配（AllureAttacher）
     - 执行策略（RetryPolicy, IncrementalRunner）
 
 使用示例：
@@ -85,7 +85,6 @@ from .reporter import (
     AllureEnvWriter,
     write_allure_env,
     HistoryManager,
-    QualityReporter,
 )
 
 # ============================================================
@@ -150,7 +149,6 @@ __all__ = [
     "AllureEnvWriter",
     "write_allure_env",
     "HistoryManager",
-    "QualityReporter",
 
     # --- Strategy ---
     "RetryPolicy",

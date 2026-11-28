@@ -624,6 +624,11 @@ def print_report(report: dict, strict: bool = False):
 # CLI
 # ============================================================
 def main():
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     parser = argparse.ArgumentParser(
         description="API_TEST YAML 用例预检工具",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -661,6 +666,13 @@ def main():
 
     if args.verbose:
         logger.setLevel(logging.DEBUG)
+
+    # 模块目录必须存在，避免拼写错误静默通过
+    if args.module and args.module.lower() != "all":
+        module_dir = Path(args.testcases_root) / args.module
+        if not module_dir.is_dir():
+            logger.error(f"模块目录不存在: {module_dir}")
+            sys.exit(2)
 
     # 执行检查
     checker = DryRunChecker(

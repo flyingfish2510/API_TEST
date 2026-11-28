@@ -174,10 +174,15 @@ class Settings:
         """
         用环境变量覆盖 YAML 中的配置
 
-        规则：
-            YAML: database.password
-            ENV:  API_TEST_{ENV}_DATABASE_PASSWORD
-            例：API_TEST_TEST_DATABASE_PASSWORD
+        支持两种写法（大小写不敏感）：
+            1. 单下划线（按配置层级贪心匹配）：
+                 YAML: database.db_name
+                 ENV:  API_TEST_TEST_DATABASE_DB_NAME
+            2. 双下划线（显式层级，段内可含下划线）：
+                 YAML: api.base_url
+                 ENV:  API_TEST_TEST_API__BASE_URL
+                 YAML: accounts.admin.username
+                 ENV:  API_TEST_TEST_ACCOUNTS__ADMIN__USERNAME
 
         只覆盖字符串/数字/布尔，不覆盖复杂嵌套结构（保持 yaml 完整）
         """
@@ -187,16 +192,29 @@ class Settings:
             if not env_key.startswith(prefix):
                 continue
 
-            # API_TEST_TEST_DATABASE_PASSWORD → database.password
-            field_path = env_key[len(prefix):].lower().replace("__", ".")
-
-            # 转换值的类型
+            raw_path = env_key[len(prefix):].lower()
             env_val = self._cast_value(env_val)
 
-            # 写入 data（支持嵌套）
-            self._set_nested(data, field_path.split("_"), env_val)
+            if "__" in raw_path:
+                # 显式层级：api__base_url → ["api", "base_url"]
+                path = [seg for seg in raw_path.split("__") if seg]
+                self._set_nested_exact(data, path, env_val)
+            else:
+                # 兼容旧写法：database_db_name → 贪心匹配 db_name
+                self._set_nested(data, raw_path.split("_"), env_val)
 
         return data
+
+    def _set_nested_exact(self, data: Dict, path: list, value: Any):
+        """按显式层级写入（双下划线写法），段内下划线视为 key 的一部分"""
+        if not path:
+            return
+        current = data
+        for key in path[:-1]:
+            if not isinstance(current.get(key), dict):
+                current[key] = {}
+            current = current[key]
+        current[path[-1]] = value
 
     def _set_nested(self, data: Dict, path: list, value: Any):
         """

@@ -9,6 +9,8 @@ run.py —— 统一执行入口（内部就是 pytest.main，所有 pytest 参�
     python run.py -m api                        # 用 pytest marker 选（可布尔组合）
     python run.py api --case=token_obtain       # 只跑指定接口
     python run.py api --env=uat -x -v           # 调试：遇错即停、详细输出
+    python run.py api --allure-report           # 跑完生成 Allure HTML（默认 reports/allure-report）
+    python run.py api --clean-reports           # 先清空 reports/allure-results 与 reports/junit
 
 CI（产出报告，供 Jenkins 归档 / 质量门禁消费）：
     python run.py --ci --case-type=api
@@ -24,6 +26,8 @@ CI 兼容参数（Jenkinsfile 里沿用的写法，这里统一翻译为 pytest 
     --timeout-total=N     → 由 testcases/conftest.py 执行总时长看护
 """
 import os
+import shutil
+import subprocess
 import sys
 
 import pytest
@@ -156,5 +160,81 @@ def build_args(argv):
     return rest
 
 
+def _extract_extra_flags(argv):
+    """提取本地报告相关参数（不传给 pytest），返回 (pytest 参数, allure 输出目录, 是否清理)"""
+    args = []
+    allure_report = None
+    clean = False
+    index = 0
+    while index < len(argv):
+        arg = argv[index]
+        if arg == "--clean-reports":
+            clean = True
+            index += 1
+            continue
+        if arg == "--allure-report" or arg.startswith("--allure-report="):
+            if "=" in arg:
+                allure_report = arg.split("=", 1)[1] or "reports/allure-report"
+                index += 1
+            elif index + 1 < len(argv) and not argv[index + 1].startswith("-"):
+                allure_report = argv[index + 1]
+                index += 2
+            else:
+                allure_report = "reports/allure-report"
+                index += 1
+            continue
+        args.append(arg)
+        index += 1
+    return args, allure_report, clean
+
+
+def _clean_previous_reports():
+    """清理上一次的 Allure 结果与 JUnit 文件，避免报告混入历史数据"""
+    for path in ("reports/allure-results", "reports/junit"):
+        if os.path.isdir(path):
+            shutil.rmtree(path, ignore_errors=True)
+            print(f"[clean] 已删除 {path}")
+
+
+def _generate_allure_report(results_dir, out_dir):
+    """调用本机 allure CLI 生成 HTML 报告（未安装时仅提示，不影响用例退出码）"""
+    allure = shutil.which("allure")
+    if not allure:
+        home = os.getenv("ALLURE_HOME")
+        if home:
+            candidate = os.path.join(home, "bin", "allure")
+            if os.path.exists(candidate):
+                allure = candidate
+    if not allure:
+        print("[warn] 未找到 allure 命令，跳过 HTML 生成（可设置 ALLURE_HOME 或安装后重试）")
+        return
+    if not os.path.isdir(results_dir):
+        print(f"[warn] Allure 结果目录不存在: {results_dir}")
+        return
+    print(f"[allure] 生成报告: {results_dir} -> {out_dir}")
+    # 部分受限环境（沙箱/CI）下 Java 默认临时目录不可写，指定到项目内临时目录
+    tmp_dir = os.path.abspath(os.path.join("reports", ".allure-tmp"))
+    os.makedirs(tmp_dir, exist_ok=True)
+    child_env = dict(os.environ)
+    child_env["TEMP"] = tmp_dir
+    child_env["TMP"] = tmp_dir
+    subprocess.run(
+        [allure, "generate", results_dir, "-c", "-o", out_dir],
+        check=False,
+        env=child_env,
+    )
+
+
 if __name__ == "__main__":
-    sys.exit(pytest.main(build_args(sys.argv[1:])))
+    argv, allure_report, clean = _extract_extra_flags(sys.argv[1:])
+    pytest_args = build_args(argv)
+    if clean:
+        _clean_previous_reports()
+    exit_code = pytest.main(pytest_args)
+    if allure_report:
+        results_dir = next(
+            (arg.split("=", 1)[1] for arg in pytest_args if arg.startswith("--alluredir=")),
+            "reports/allure-results",
+        )
+        _generate_allure_report(results_dir, allure_report)
+    sys.exit(exit_code)

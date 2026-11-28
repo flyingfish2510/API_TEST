@@ -142,11 +142,15 @@ class HttpClient:
             f"[HTTP] {method} {full_url} | trace={trace_id[:8]}"
         )
         if params:
-            logger.debug(f"[HTTP] params={params}")
+            logger.debug(f"[HTTP] params={self._safe_truncate(self._mask_sensitive(params))}")
         if json is not None:
-            logger.debug(f"[HTTP] json={self._safe_truncate(json)}")
+            logger.debug(
+                f"[HTTP] json={self._safe_truncate(self._mask_sensitive(json))}"
+            )
         if data is not None:
-            logger.debug(f"[HTTP] data={self._safe_truncate(data)}")
+            logger.debug(
+                f"[HTTP] data={self._safe_truncate(self._mask_sensitive(data))}"
+            )
 
         # 发送请求
         start_time = time.perf_counter()
@@ -243,6 +247,25 @@ class HttpClient:
         if len(s) > max_len:
             return s[:max_len] + "...(truncated)"
         return s
+
+    # 日志脱敏字段（小写匹配）
+    _SENSITIVE_KEYS = {
+        "password", "passwd", "pwd", "token", "access", "refresh",
+        "authorization", "sessionid", "cookie", "secret", "api_key", "apikey",
+    }
+
+    @classmethod
+    def _mask_sensitive(cls, obj: Any) -> Any:
+        """递归脱敏请求参数/请求体中的凭据字段"""
+        if isinstance(obj, dict):
+            return {
+                key: ("***" if str(key).lower() in cls._SENSITIVE_KEYS
+                      else cls._mask_sensitive(value))
+                for key, value in obj.items()
+            }
+        if isinstance(obj, (list, tuple)):
+            return [cls._mask_sensitive(item) for item in obj]
+        return obj
 
     @staticmethod
     def _extract_biz_code(body: Any) -> Optional[Any]:

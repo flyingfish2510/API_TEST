@@ -192,6 +192,11 @@ def build_report(records: List[Dict[str, Any]], env: str) -> Dict[str, Any]:
 
 
 def main():
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     parser = argparse.ArgumentParser(description="从 Allure 结果生成质量报告")
     parser.add_argument(
         "--allure-dir",

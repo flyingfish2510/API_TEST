@@ -5,7 +5,9 @@
 # 启动：
 #   docker compose -f docker/jenkins/docker-compose.yml up -d --build
 # 访问：
-#   http://localhost:8081   （admin / ChangeMe_123）
+#   http://127.0.0.1:8081 （默认仅本机；需要局域网访问时设置 JENKINS_BIND_IP=0.0.0.0）
+# 账号：
+#   新数据卷首次启动生成随机密码，见容器内 /var/jenkins_home/admin-initial-password.txt
 #
 # 与 app-ui-test 的 Jenkins 完全独立：独立项目名、容器名、数据卷、端口。
 # ============================================================
@@ -22,15 +24,17 @@ services:
     user: root
     restart: unless-stopped
     ports:
-      - "8081:8080"
+      # 默认仅绑定本机回环；需要局域网访问时设置 JENKINS_BIND_IP=0.0.0.0
+      - "${JENKINS_BIND_IP:-127.0.0.1}:8081:8080"
     environment:
       TZ: Asia/Shanghai
       JAVA_OPTS: >-
         -Duser.timezone=Asia/Shanghai
         -Dfile.encoding=UTF-8
         -Djenkins.install.runSetupWizard=false
-      JENKINS_ADMIN_USER: "admin"
-      JENKINS_ADMIN_PASSWORD: "ChangeMe_123"
+      JENKINS_ADMIN_USER: "${JENKINS_ADMIN_USER:-admin}"
+      # 为空时：新数据卷自动生成随机密码；已有数据卷沿用原密码
+      JENKINS_ADMIN_PASSWORD: "${JENKINS_ADMIN_PASSWORD:-}"
       # 宿主机路径：Jenkins 容器内的 docker CLI 驱动宿主 Docker，
       # compose 的 bind mount 必须使用宿主路径
       HOST_PROJECT_DIR: "D:/DeepSeekTest/API_TEST"

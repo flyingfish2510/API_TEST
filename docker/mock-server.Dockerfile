@@ -45,9 +45,9 @@ RUN ln -sf /usr/share/zoneinfo/${TZ} /etc/localtime; \
 WORKDIR ${APP_HOME}
 
 # ---------- 1. 安装依赖（core 包会带入 engine 等模块，直接装全量依赖）----------
-COPY requirements.txt ./
+COPY requirements.txt requirements.lock ./
 ARG PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
-RUN pip install --no-cache-dir -i ${PIP_INDEX_URL} -r requirements.txt
+RUN pip install --no-cache-dir -i ${PIP_INDEX_URL} -r requirements.lock
 
 # ---------- 2. 复制框架代码 ----------
 # 说明：core/__init__.py 会导入 engine 等子包，因此这里整包复制，

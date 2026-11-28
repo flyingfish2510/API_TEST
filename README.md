@@ -68,6 +68,11 @@ python run.py --ci --env=test --case-type=api \
 
 本地与 CI 的完整参数、超时、退出码说明见 [docs/running.md](docs/running.md)。
 
+## 框架单测
+
+```bash
+pytest tests -q      # 16 项，离线运行
+```n
 ## 目录约定
 
 ```

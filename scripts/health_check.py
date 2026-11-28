@@ -478,6 +478,11 @@ def print_report(report: dict):
 # CLI
 # ============================================================
 def main():
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     parser = argparse.ArgumentParser(
         description="API_TEST 环境健康检查",
         formatter_class=argparse.RawDescriptionHelpFormatter,

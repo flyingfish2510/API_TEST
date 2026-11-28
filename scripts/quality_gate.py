@@ -285,6 +285,11 @@ class QualityGate:
 # CLI 主入口
 # ============================================================
 def main():
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     parser = argparse.ArgumentParser(
         description="API_TEST 质量门禁判定工具",
         formatter_class=argparse.RawDescriptionHelpFormatter,

@@ -28,6 +28,11 @@ from core.strategy.incremental_runner import IncrementalRunner  # noqa: E402
 
 
 def main():
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     parser = argparse.ArgumentParser(description="计算增量执行计划")
     parser.add_argument("--changed-files", required=True, help="git diff 输出的变更文件列表")
     parser.add_argument(

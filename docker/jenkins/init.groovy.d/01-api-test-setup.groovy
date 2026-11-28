@@ -16,7 +16,8 @@ def envVars = System.getenv()
 
 // ---------- 1. 管理员账号 ----------
 def adminUser = envVars['JENKINS_ADMIN_USER'] ?: 'admin'
-def adminPass = envVars['JENKINS_ADMIN_PASSWORD'] ?: 'ChangeMe_123'
+def adminPass = envVars['JENKINS_ADMIN_PASSWORD']
+def passwordFile = new File('/var/jenkins_home/admin-initial-password.txt')
 
 def realm = instance.getSecurityRealm()
 if (!(realm instanceof HudsonPrivateSecurityRealm)) {
@@ -25,7 +26,21 @@ if (!(realm instanceof HudsonPrivateSecurityRealm)) {
 }
 def exists = realm.getAllUsers().any { it.id == adminUser }
 if (!exists) {
+    if (!adminPass) {
+        // 未显式提供密码：生成随机密码并落盘，避免内置弱默认密码
+        def chars = ('a'..'z').join() + ('A'..'Z').join() + ('0'..'9').join()
+        def rnd = new java.security.SecureRandom()
+        adminPass = (1..20).collect { chars.charAt(rnd.nextInt(chars.length())) }.join()
+        passwordFile.text = adminPass
+        passwordFile.setReadable(false, false)
+        passwordFile.setReadable(true, true)
+        passwordFile.setWritable(false, false)
+        passwordFile.setWritable(true, true)
+        println "[init] 已生成随机管理员密码，见 ${passwordFile}"
+    }
     realm.createAccount(adminUser, adminPass)
+} else if (!adminPass) {
+    println "[init] JENKINS_ADMIN_PASSWORD 未设置，沿用已有管理员密码"
 }
 if (!(instance.getAuthorizationStrategy() instanceof FullControlOnceLoggedInAuthorizationStrategy)) {
     instance.setAuthorizationStrategy(new FullControlOnceLoggedInAuthorizationStrategy())

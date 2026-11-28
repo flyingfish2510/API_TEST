@@ -17,7 +17,7 @@ common/client/auth.py
         expire_seconds: 300
 
 说明：
-    - 账号从 `accounts.<role>` 读取，支持 `API_TEST_<ENV>_<ROLE>_USER/PASSWORD` 覆盖
+    - 账号从 `accounts.<role>` 读取，环境变量命名与 settings 一致：`API_TEST_<ENV>_ACCOUNTS__<ROLE>__USERNAME/PASSWORD`（兼容旧的 `<ENV>_<ROLE>_USER`）
     - 本类只负责「拿 Token 并注入」，用例侧的鉴权一般在 YAML 里通过
       `Authorization: "Bearer {{access_token}}"` 显式声明，便于逐个场景控制鉴权态
 """
@@ -72,18 +72,32 @@ class AuthManager:
             return yaml.safe_load(f) or {}
 
     def _get_credentials(self, role: str) -> Dict[str, str]:
-        """获取指定角色的账号密码"""
-        accounts = self._env_config.get("accounts", {})
-        role_cfg = accounts.get(role, {})
-        if not role_cfg:
-            raise CredentialMissingError(f"环境 {self.env} 未配置角色账号: {role}")
+        """
+        获取指定角色的账号密码
 
-        env_prefix = f"API_TEST_{self.env.upper()}_{role.upper()}"
-        username = os.getenv(f"{env_prefix}_USER") or role_cfg.get("username")
-        password = os.getenv(f"{env_prefix}_PASSWORD") or role_cfg.get("password")
+        优先级（高 → 低）：
+            1. 环境变量（与 settings 一致的命名）：
+               API_TEST_<ENV>_ACCOUNTS__<ROLE>__USERNAME / PASSWORD
+               或单下划线写法 API_TEST_<ENV>_ACCOUNTS_<ROLE>_USERNAME
+            2. 历史命名（兼容）：API_TEST_<ENV>_<ROLE>_USER / PASSWORD
+            3. config/env/<env>.yaml 的 accounts.<role>
+        """
+        from config import settings  # 延迟导入，避免 common → config 循环依赖
+
+        role_cfg = self._env_config.get("accounts", {}).get(role, {}) or {}
+
+        username = settings.get(f"accounts.{role}.username") or role_cfg.get("username")
+        password = settings.get(f"accounts.{role}.password") or role_cfg.get("password")
+
+        # 兼容历史命名
+        legacy_prefix = f"API_TEST_{self.env.upper()}_{role.upper()}"
+        username = username or os.getenv(f"{legacy_prefix}_USER")
+        password = password or os.getenv(f"{legacy_prefix}_PASSWORD")
 
         if not username or not password:
-            raise CredentialMissingError(f"角色 {role} 的用户名或密码缺失（env={self.env}）")
+            raise CredentialMissingError(
+                f"角色 {role} 的用户名或密码缺失（env={self.env}）"
+            )
         return {"username": username, "password": password}
 
     def _jwt_config(self) -> Dict[str, Any]:
