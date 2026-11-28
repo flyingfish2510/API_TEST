@@ -22,7 +22,7 @@ core/engine/env_guard.py
     from core.engine.env_guard import EnvGuard
 
     guard = EnvGuard()
-    guard.check("POST", "/coupApply/cms/orderPay")   # 生产环境抛 SafetyBlockedError
+    guard.check("DELETE", "/api/v1/orders/123/")   # 生产环境抛 SafetyBlockedError
 """
 import logging
 import time

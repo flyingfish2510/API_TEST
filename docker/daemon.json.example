@@ -1,0 +1,8 @@
+{
+  "_comment": "Docker 镜像加速配置示例：Docker Desktop → Settings → Docker Engine 粘贴 registry-mirrors 后 Apply & Restart；Linux 写入 /etc/docker/daemon.json 后 systemctl restart docker。镜像站可用性会变化，失败时换用其它镜像或删除该项直连 docker.io。",
+  "registry-mirrors": [
+    "https://docker.m.daocloud.io",
+    "https://docker.1ms.run",
+    "https://hub.rat.dev"
+  ]
+}

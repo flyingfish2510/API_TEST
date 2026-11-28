@@ -85,25 +85,9 @@
   "modules": {
     "ecommerce": {
       "display_name": "电子商务项目",
-      "min_case_count": {
-        "p0": 15,
-        "p1": 30,
-        "p2": 10
-      },
       "allowed_skip_rate": 5,
       "required_tags": ["smoke"],
-      "coverage_keywords": ["order", "pay", "goods", "user", "cart"]
-    },
-    "logistics": {
-      "display_name": "物流项目",
-      "min_case_count": {
-        "p0": 10,
-        "p1": 25,
-        "p2": 10
-      },
-      "allowed_skip_rate": 5,
-      "required_tags": ["smoke"],
-      "coverage_keywords": ["order", "dispatch", "carrier", "cost", "inventory"]
+      "coverage_keywords": ["auth", "user", "cart", "order", "pay"]
     }
   },
 
@@ -173,27 +157,7 @@
   "safety": {
     "prod_readonly_only": true,
     "forbidden_methods_in_prod": ["POST", "PUT", "DELETE", "PATCH"],
-    "forbidden_urls_in_prod": [
-      "/char/user/addUser",
-      "/char/user/deleteUser",
-      "/char/user/updateUser",
-      "/coupApply/cms/placeAnOrder",
-      "/coupApply/cms/orderPay",
-      "/coupApply/cms/shoppingJoinCart",
-      "/coupApply/cms/delCart",
-      "/api/order/customer/orderPlan/create",
-      "/api/order/pc/order/master/receive",
-      "/api/order/pc/order/assign",
-      "/api/order/pc/order/trans/receive",
-      "/api/order/pc/logisticsOrder/handSplitOrder",
-      "/api/order/pc/logisticsOrder/handCapacityDispatch",
-      "/api/order/app/schedule/confirm",
-      "/rpc/srm/inventory",
-      "/order/feign/dbjlxt",
-      "/api/order/pc/cost/receiveCost/create/bill",
-      "/api/user/pc/carrier/carrier/add",
-      "/api/user/pc/carrier/carrier/delete"
-    ]
+    "forbidden_urls_in_prod": []
   },
 
   "metadata": {

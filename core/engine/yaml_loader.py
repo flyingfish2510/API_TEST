@@ -11,14 +11,15 @@ YAML 用例加载器（YamlLoader）
     4. 提取用例元信息（模块名、优先级、tags）
     5. 提供按模块、按标签过滤的接口
 
-典型目录结构：
+典型目录结构（模块 → 用例类型 → 业务域 → 用例文件）：
     testcases/
-    ├── ecommerce/
-    │   ├── user_login.yaml
-    │   └── order_flow.yaml
-    └── logistics/
-        ├── order_create.yaml
-        └── dispatch_flow.yaml
+    └── ecommerce/
+        ├── api/
+        │   └── auth/
+        │       ├── token_obtain.yaml
+        │       └── auth_me.yaml
+        └── scenario/
+            └── auth_flow_e2e.yaml
 """
 import os
 import logging
@@ -52,7 +53,7 @@ class YamlLoader:
         扫描目录发现所有 YAML 用例文件
 
         :param root_dir: 根目录（默认 testcases）
-        :param module:   只加载指定模块（如 ecommerce / logistics），None 则全部
+        :param module:   只加载指定模块（如 ecommerce），None 则全部
         :return:         文件路径列表
 
         示例：
@@ -308,7 +309,7 @@ class YamlLoader:
 
         YAML 中可以写：
             - setup:
-                - include: "common_fragments/admin_login.yaml"
+                - include: "auth_login.yaml"
                 - test:
                     name: "额外的 setup"
                     request: {...}

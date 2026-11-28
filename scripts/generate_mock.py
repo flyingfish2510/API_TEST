@@ -344,9 +344,6 @@ class MockGenerator:
         elif "/sms/" in path:
             body.setdefault("code", "OK")
             body.setdefault("message", "短信发送成功")
-        elif "/logistics/" in path or "/srm/" in path:
-            body.setdefault("code", 20000)
-            body.setdefault("message", "操作成功")
 
         return body
 

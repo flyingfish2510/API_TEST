@@ -25,6 +25,17 @@ from common.utils import FileUtil
 
 logger = logging.getLogger(__name__)
 
+# ------------------------------------------------------------
+# 可选：加载项目根目录的 .env（未安装 python-dotenv 时自动跳过）
+# 已存在的进程环境变量优先，不会被 .env 覆盖
+# ------------------------------------------------------------
+try:
+    from dotenv import load_dotenv as _load_dotenv
+
+    _load_dotenv()
+except Exception:  # pragma: no cover - 缺少 dotenv 时不影响框架运行
+    pass
+
 
 # ============================================================
 # 通用"点号字典"：支持 settings.api.base_url 访问

@@ -7,7 +7,7 @@ core/reporter/quality_reporter.py
 职责：
     1. 汇总 CaseResult 列表，统计通过率
     2. 按优先级（P0/P1/P2）统计
-    3. 按模块（ecommerce/logistics）统计
+    3. 按模块（如 ecommerce）统计
     4. 识别新增失败（对比基线）
     5. 生成 quality-report.json
 
@@ -21,8 +21,7 @@ core/reporter/quality_reporter.py
         "duration": 720
     },
     "by_module": {
-        "ecommerce": {...},
-        "logistics": {...}
+        "ecommerce": {...}
     },
     "failed_cases": [...],
     "new_failures": [...],
@@ -174,7 +173,7 @@ class QualityReporter:
     # ============================================================
     @classmethod
     def _aggregate_by_module(cls, case_results: List[CaseResult]) -> Dict[str, Any]:
-        """按模块（ecommerce/logistics）统计"""
+        """按模块统计（模块名取自 testcases/<module>/ 路径）"""
         modules: Dict[str, List[CaseResult]] = {}
         for case in case_results:
             modules.setdefault(case.module or "unknown", []).append(case)

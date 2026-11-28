@@ -119,6 +119,16 @@ class CheckResult:
     def warning_count(self) -> int:
         return sum(1 for i in self.issues if i.level == "WARNING")
 
+    def to_dict(self) -> dict:
+        """序列化为报告字典（与 Issue.to_dict 配套）"""
+        return {
+            "file": self.file,
+            "passed": self.passed,
+            "error_count": self.error_count,
+            "warning_count": self.warning_count,
+            "issues": [i.to_dict() for i in self.issues],
+        }
+
 
 # ============================================================
 # YAML 预检器
@@ -161,7 +171,8 @@ class DryRunChecker:
             return []
 
         search_dir = self.testcases_root
-        if module:
+        # module=all 等价于不按模块过滤（与 conftest 的 --module 语义一致）
+        if module and module.lower() != "all":
             search_dir = self.testcases_root / module
             if not search_dir.exists():
                 logger.error(f"模块目录不存在: {search_dir}")
@@ -640,6 +651,11 @@ def main():
     parser.add_argument("--strict", action="store_true", help="严格模式：警告也视为失败")
     parser.add_argument("--output", help="输出 JSON 报告路径")
     parser.add_argument("--verbose", "-v", action="store_true", help="详细输出")
+    parser.add_argument(
+        "--require-p0-coverage",
+        action="store_true",
+        help="要求至少存在 1 个 P0 用例，否则以退出码 2 失败（发版门禁用）",
+    )
 
     args = parser.parse_args()
 
@@ -672,7 +688,35 @@ def main():
         sys.exit(1)
     if args.strict and summary["total_warnings"] > 0:
         sys.exit(1)
+    if args.require_p0_coverage:
+        p0_count = _count_p0_cases(Path(args.testcases_root), args.module)
+        if p0_count == 0:
+            logger.error("P0 覆盖检查失败：指定范围内没有任何 P0 用例")
+            sys.exit(2)
+        print(f"✅ P0 覆盖检查通过：{p0_count} 个 P0 用例")
     sys.exit(0)
+
+
+def _count_p0_cases(testcases_root: Path, module: Optional[str]) -> int:
+    """统计指定范围内 priority 为 P0 的用例文件数"""
+    root = testcases_root
+    if module and module.lower() != "all":
+        root = testcases_root / module
+    if not root.exists():
+        return 0
+
+    count = 0
+    for path in list(root.rglob("*.yaml")) + list(root.rglob("*.yml")):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = yaml.safe_load(f)
+        except Exception:
+            continue
+        if isinstance(data, list) and data and isinstance(data[0], dict):
+            config = data[0].get("config") or {}
+            if str(config.get("priority", "")).upper() == "P0":
+                count += 1
+    return count
 
 
 if __name__ == "__main__":

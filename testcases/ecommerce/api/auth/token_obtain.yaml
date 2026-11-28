@@ -1,0 +1,86 @@
+# ============================================================
+# testcases/ecommerce/api/auth/token_obtain.yaml
+# 类型：单接口用例（一个文件只覆盖一个接口的多个场景）
+# 接口：POST /api/v1/auth/token/     （E-commerce API → v1_auth_token_create）
+#
+# 接口契约（来自 E-commerce API.md）：
+#   请求体 TokenObtainPairRequest: { username: string(必填), password: string(必填) }
+#   200 响应 TokenObtainPair:      { access: string, refresh: string }
+#
+# 本文件覆盖同一接口的 4 个场景：
+#   场景 1  正确账号密码 → 200 + 双 Token（P0 冒烟）
+#   场景 2  密码错误     → 401，不签发 Token
+#   场景 3  缺少 password → 400，入参校验
+#   场景 4  GET 访问     → 405，方法约束
+#
+# 注意：一个 YAML 文件对应一个 pytest 用例（失败即停），
+#       场景按「冒烟优先」排序，保证关键正向用例先执行。
+# ============================================================
+
+- config:
+    name: "电商-认证-获取Token"
+    priority: "P0"
+    tags: ["smoke", "auth", "token", "api", "p0", "ecommerce"]
+
+# ============================================================
+# 场景 1：正确账号密码换 Token（正向，P0）
+# ============================================================
+- test:
+    name: "场景1 正确账号密码换取 Token"
+    request:
+      method: POST
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/token/"
+      json:                                   # 文档：body = TokenObtainPairRequest
+        username: "{{env.accounts.admin.username}}"
+        password: "{{env.accounts.admin.password}}"
+    validate:
+      - eq: ["status_code", 200]
+      - not_null: ["$.access"]
+      - not_null: ["$.refresh"]
+      - type: ["$.access", "string"]
+      - type: ["$.refresh", "string"]
+      - schema: "auth/token_obtain.json"      # 字段级契约校验
+      - max_time: [2000]                      # 登录含密码哈希，阈值放宽到 2000ms（避免冷启动抖动）
+
+# ============================================================
+# 场景 2：密码错误（负向，P1）
+#
+# 说明：接口文档只定义了 200。被测服务对错误请求返回 401 且响应体为空
+#       （无 detail 字段），因此这里只断言状态码；若后端补充错误体可再加断言。
+# ============================================================
+- test:
+    name: "场景2 错误密码应被拒绝且不返回 Token"
+    request:
+      method: POST
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/token/"
+      json:
+        username: "{{env.accounts.invalid.username}}"
+        password: "{{env.accounts.invalid.password}}"
+    validate:
+      - eq: ["status_code", 401]
+
+# ============================================================
+# 场景 3：缺少必填字段 password（入参校验，P1）
+#
+# 说明：缺少必填字段返回 400，被测服务同样不返回错误体，故仅断言状态码。
+# ============================================================
+- test:
+    name: "场景3 缺少 password 字段应返回 400"
+    request:
+      method: POST
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/token/"
+      json:
+        username: "{{env.accounts.admin.username}}"
+    validate:
+      - eq: ["status_code", 400]
+
+# ============================================================
+# 场景 4：GET 访问只允许 POST 的登录接口（方法约束，P2）
+# ============================================================
+- test:
+    name: "场景4 GET 访问登录接口应返回 405"
+    request:
+      method: GET
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/token/"
+    validate:
+      - eq: ["status_code", 405]

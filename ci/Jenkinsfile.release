@@ -35,6 +35,16 @@ pipeline {
             defaultValue: '4',
             description: '并行进程数'
         )
+        choice(
+            name: 'CASE_TYPE',
+            choices: ['all', 'api', 'scenario'],
+            description: '用例类型：all=全部；api=单接口用例；scenario=场景用例'
+        )
+        string(
+            name: 'CASE',
+            defaultValue: '',
+            description: '指定接口/链路（按 YAML 文件名，逗号分隔，可留空），如 token_obtain,auth_me'
+        )
         booleanParam(
             name: 'SEND_EMAIL',
             defaultValue: true,
@@ -148,7 +158,6 @@ pipeline {
                 sh """
                     python scripts/health_check.py \
                         --env=${params.ENV} \
-                        --snapshot \
                         --output=${ARTIFACT_DIR}/env-snapshot.json
                 """
             }
@@ -179,7 +188,6 @@ pipeline {
             steps {
                 sh """
                     python scripts/dry_run.py \
-                        --env=${params.ENV} \
                         --module=all \
                         --require-p0-coverage
                 """
@@ -204,6 +212,8 @@ pipeline {
                                 --env=${params.ENV} \
                                 --module=ecommerce \
                                 --tag=p0 \
+                                --case-type=${params.CASE_TYPE} \
+                                --case=${params.CASE} \
                                 --workers=${params.WORKERS} \
                                 --retry=1 \
                                 --timeout-per-case=60 \
@@ -227,57 +237,13 @@ pipeline {
                                 --env=${params.ENV} \
                                 --module=ecommerce \
                                 --tag=p1 \
+                                --case-type=${params.CASE_TYPE} \
+                                --case=${params.CASE} \
                                 --workers=${params.WORKERS} \
                                 --retry=1 \
                                 --timeout-per-case=60 \
                                 --report-dir=${REPORT_DIR}-ecommerce-p1 \
                                 --junit-dir=${JUNIT_DIR}/ecommerce-p1
-                        """
-                    }
-                }
-
-                stage('Logistics P0') {
-                    agent {
-                        docker {
-                            image "${DOCKER_IMAGE}-release"
-                            reuseNode true
-                            args '-u root --network=host'
-                        }
-                    }
-                    steps {
-                        sh """
-                            python run.py \
-                                --env=${params.ENV} \
-                                --module=logistics \
-                                --tag=p0 \
-                                --workers=${params.WORKERS} \
-                                --retry=1 \
-                                --timeout-per-case=60 \
-                                --report-dir=${REPORT_DIR}-logistics-p0 \
-                                --junit-dir=${JUNIT_DIR}/logistics-p0
-                        """
-                    }
-                }
-
-                stage('Logistics P1') {
-                    agent {
-                        docker {
-                            image "${DOCKER_IMAGE}-release"
-                            reuseNode true
-                            args '-u root --network=host'
-                        }
-                    }
-                    steps {
-                        sh """
-                            python run.py \
-                                --env=${params.ENV} \
-                                --module=logistics \
-                                --tag=p1 \
-                                --workers=${params.WORKERS} \
-                                --retry=1 \
-                                --timeout-per-case=60 \
-                                --report-dir=${REPORT_DIR}-logistics-p1 \
-                                --junit-dir=${JUNIT_DIR}/logistics-p1
                         """
                     }
                 }
@@ -316,12 +282,20 @@ pipeline {
             }
             steps {
                 script {
+                    // 1. 由 Allure 结果生成质量报告
+                    sh """
+                        python scripts/quality_report.py \
+                            --allure-dir=${REPORT_DIR} \
+                            --output=${ARTIFACT_DIR}/release-report.json \
+                            --env=${params.ENV}
+                    """
+
+                    // 2. 门禁判定（release 模式：P0 100%、整体 98%）
                     sh """
                         python scripts/quality_gate.py \
-                            --report-dir=${REPORT_DIR} \
-                            --output=${ARTIFACT_DIR}/release-report.json \
                             --mode=release \
-                            --version=${params.RELEASE_VERSION}
+                            --quality-report=${ARTIFACT_DIR}/release-report.json \
+                            --rules=ci/quality-gate-rules.json
                     """
 
                     def report = readJSON file: "${ARTIFACT_DIR}/release-report.json"

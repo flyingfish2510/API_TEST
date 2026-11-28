@@ -37,50 +37,27 @@ ENV PYTHONUNBUFFERED=1 \
     MOCK_PORT=8788 \
     MOCK_RULES=""
 
-# ---------- 系统依赖（极简，无需 JRE/git）----------
-RUN set -eux; \
-    apt-get update; \
-    apt-get install -y --no-install-recommends \
-        tzdata \
-        ca-certificates; \
-    ln -sf /usr/share/zoneinfo/${TZ} /etc/localtime; \
-    echo ${TZ} > /etc/timezone; \
-    apt-get clean; \
-    rm -rf /var/lib/apt/lists/*
+# ---------- 系统依赖（python:3.11-slim 已自带 tzdata/ca-certificates）----------
+RUN ln -sf /usr/share/zoneinfo/${TZ} /etc/localtime; \
+    echo ${TZ} > /etc/timezone
 
 # ---------- 工作目录 ----------
 WORKDIR ${APP_HOME}
 
-# ---------- 1. 创建最小依赖清单（只装 Mock 需要的）----------
-COPY requirements.txt /tmp/requirements-full.txt
+# ---------- 1. 安装依赖（core 包会带入 engine 等模块，直接装全量依赖）----------
+COPY requirements.txt ./
+ARG PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+RUN pip install --no-cache-dir -i ${PIP_INDEX_URL} -r requirements.txt
 
-RUN set -eux; \
-    # 只保留 Mock 服务需要的核心依赖
-    grep -E "^(pydantic|PyYAML|loguru|requests)" /tmp/requirements-full.txt > requirements-mock.txt || true; \
-    pip install --no-cache-dir -r requirements-mock.txt; \
-    rm /tmp/requirements-full.txt requirements-mock.txt
-
-# ---------- 2. 只复制 Mock 服务所需代码 ----------
-# 核心依赖（core.mock + core.models + common）
-COPY core/__init__.py ./core/__init__.py
-COPY core/mock/ ./core/mock/
-COPY core/models/ ./core/models/
-COPY core/cleanup/ ./core/cleanup/__init__.py
-COPY core/cleanup/trash_bin.py ./core/cleanup/trash_bin.py
-
-# 公共基础设施
+# ---------- 2. 复制框架代码 ----------
+# 说明：core/__init__.py 会导入 engine 等子包，因此这里整包复制，
+#       避免「只复制 core.mock 导致 ModuleNotFoundError」。
+COPY core/ ./core/
 COPY common/ ./common/
-
-# 配置
-COPY config/__init__.py ./config/__init__.py
-COPY config/settings.py ./config/settings.py
-COPY config/env/ ./config/env/
+COPY config/ ./config/
 
 # Mock 规则文件
 COPY data/mocks/ ./data/mocks/
-
-# Mock 入口脚本
-COPY scripts/start_mock.py ./scripts/start_mock.py
 
 # ---------- 3. 创建非 root 用户 ----------
 RUN set -eux; \
@@ -90,10 +67,9 @@ RUN set -eux; \
 USER mockuser
 
 # ---------- 4. 暴露 Mock 端口 ----------
-# 8788 = 支付网关
-# 8789 = 短信服务
-# 8790 = SRM 物流
-EXPOSE 8788 8789 8790
+# 8788 = Mock 规则 1
+# 8789 = Mock 规则 2
+EXPOSE 8788 8789
 
 # ---------- 5. 健康检查 ----------
 HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
@@ -103,4 +79,6 @@ HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
     || exit 1
 
 # ---------- 6. 启动命令 ----------
-CMD ["python", "-m", "scripts.start_mock"]
+# 用 -c 调用 main()，避免 python -m 触发 core/mock/__init__ 的重复导入告警
+CMD python -c "import sys; from core.mock.mock_server import main; sys.exit(main())" \
+    --host=${MOCK_HOST} --port=${MOCK_PORT}

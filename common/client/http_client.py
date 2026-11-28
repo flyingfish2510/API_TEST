@@ -32,7 +32,7 @@ class HttpClient:
     """
     企业级 HTTP 客户端
 
-    :param base_url: 基础 URL，如 http://127.0.0.1:8787
+    :param base_url: 基础 URL，如 http://127.0.0.1:8000
     :param timeout: 默认超时时间（秒）
     :param verify_ssl: 是否校验 SSL 证书（内网测试环境通常设 False）
     :param retry_times: 网络层重试次数
@@ -247,12 +247,12 @@ class HttpClient:
     @staticmethod
     def _extract_biz_code(body: Any) -> Optional[Any]:
         """
-        从响应体中提取业务码（用于日志）
-        兼容电商 (msg_code / error_code) 和物流 (code) 两种结构
+        从响应体中提取业务码（仅用于日志，便于快速识别业务失败）
+        兼容常见的 code / error_code / msg_code 字段命名
         """
         if not isinstance(body, dict):
             return None
-        for key in ("msg_code", "code", "error_code"):
+        for key in ("code", "error_code", "msg_code"):
             if key in body:
                 return body[key]
         return None

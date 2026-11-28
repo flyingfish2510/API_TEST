@@ -1,0 +1,58 @@
+# ============================================================
+# testcases/ecommerce/api/auth/token_refresh.yaml
+# 类型：单接口用例（一个文件只覆盖一个接口的多个场景）
+# 接口：POST /api/v1/auth/token/refresh/   （E-commerce API → v1_auth_token_refresh_create）
+#
+# 接口契约（来自 E-commerce API.md）：
+#   请求体 TokenRefreshRequest: { refresh: string(必填) }
+#   200 响应 TokenRefresh:      { access: string, refresh?: string }
+#
+# 本文件覆盖同一接口的 2 个场景：
+#   场景 1  合法 refresh → 200 + 新 access（P0）
+#   场景 2  非法 refresh → 401，不换发 access
+#
+# 前置：include data/fragments/auth_login.yaml 登录取 refresh_token，
+#       供两个场景共用（setup 阶段执行一次）。
+# ============================================================
+
+- config:
+    name: "电商-认证-刷新Token"
+    priority: "P0"
+    tags: ["smoke", "auth", "token", "refresh", "api", "p0", "ecommerce"]
+
+- setup:
+    - include: "auth_login.yaml"              # 提取 access_token / refresh_token
+
+# ============================================================
+# 场景 1：合法 refresh 换取新 access（正向，P0）
+# ============================================================
+- test:
+    name: "场景1 合法 refresh 换取新 access"
+    request:
+      method: POST
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/token/refresh/"
+      json:
+        refresh: "{{refresh_token}}"
+    extract:
+      refreshed_access_token: "$.access"
+    validate:
+      - eq: ["status_code", 200]
+      - not_null: ["$.access"]
+      - type: ["$.access", "string"]
+      - schema: "auth/token_refresh.json"
+      - max_time: [800]
+
+# ============================================================
+# 场景 2：非法 refresh（负向，P1）
+#
+# 说明：被测服务对非法 refresh 返回 401，响应体为空，因此只断言状态码。
+# ============================================================
+- test:
+    name: "场景2 非法 refresh 应被拒绝"
+    request:
+      method: POST
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/token/refresh/"
+      json:
+        refresh: "invalid.refresh.token.for.negative.case"
+    validate:
+      - eq: ["status_code", 401]

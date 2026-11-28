@@ -1,4 +1,4 @@
-﻿# 架构概览
+# 架构概览
 
 ## 一、设计目标
 
@@ -57,6 +57,8 @@ YamlItem 持久化登录态（token / cookies → 全局 context）
 ## 五、相关文档
 
 - `yaml-syntax.md` — YAML 用例语法
+- `running.md` — 本地与 CI 运行方式
+- `jenkins.md` — Jenkins 管理（Docker）
 - `exit-codes.md` — 退出码与异常体系
 - `mock-guide.md` — Mock 服务使用
 - `env-management.md` — 多环境配置

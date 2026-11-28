@@ -1,0 +1,20 @@
+# ============================================================
+# docker/docker-compose.jenkins.yml
+# Jenkins 容器内执行 compose 的覆盖文件
+#
+# Jenkins 里的 docker CLI 驱动的是宿主 Docker，因此 bind mount 源必须是
+# 宿主机路径（Windows: D:/...）。HOST_* 由 Jenkins 容器环境变量提供。
+#
+#   docker compose -f docker/docker-compose.yml \
+#                  -f docker/docker-compose.jenkins.yml run --rm api-test
+# ============================================================
+
+services:
+  api-test:
+    # Jenkins 通过宿主 Docker 挂载新创建的产物目录时，目录属主可能是 root；
+    # 这里以 root 运行测试容器，避免 testuser 无法写入 /app/reports。
+    user: "0:0"
+    volumes:
+      - ${HOST_PROJECT_DIR:?HOST_PROJECT_DIR not set}/testcases:/app/testcases
+      - ${HOST_PROJECT_DIR}/data:/app/data
+      - ${HOST_ARTIFACT_DIR:?HOST_ARTIFACT_DIR not set}/reports:/app/reports

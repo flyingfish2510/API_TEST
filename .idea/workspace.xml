@@ -1,7 +1,64 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ChangeListManager">
-    <list default="true" id="e2d4e193-308f-477a-bf97-4c5207fb623e" name="更改" comment="接口自动化测试" />
+    <list default="true" id="e2d4e193-308f-477a-bf97-4c5207fb623e" name="更改" comment="接口自动化测试">
+      <change beforePath="$PROJECT_DIR$/.env.example" beforeDir="false" afterPath="$PROJECT_DIR$/.env.example" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ci/Jenkinsfile.daily" beforeDir="false" afterPath="$PROJECT_DIR$/ci/Jenkinsfile.daily" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ci/Jenkinsfile.inspection" beforeDir="false" afterPath="$PROJECT_DIR$/ci/Jenkinsfile.inspection" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ci/Jenkinsfile.mr" beforeDir="false" afterPath="$PROJECT_DIR$/ci/Jenkinsfile.mr" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ci/Jenkinsfile.release" beforeDir="false" afterPath="$PROJECT_DIR$/ci/Jenkinsfile.release" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ci/quality-gate-rules.json" beforeDir="false" afterPath="$PROJECT_DIR$/ci/quality-gate-rules.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/common/client/auth.py" beforeDir="false" afterPath="$PROJECT_DIR$/common/client/auth.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/common/client/http_client.py" beforeDir="false" afterPath="$PROJECT_DIR$/common/client/http_client.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/config/env/local.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/config/env/local.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/config/env/prod.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/config/env/prod.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/config/env/test.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/config/env/test.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/config/env/uat.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/config/env/uat.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/config/settings.py" beforeDir="false" afterPath="$PROJECT_DIR$/config/settings.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/cleanup/trash_bin.py" beforeDir="false" afterPath="$PROJECT_DIR$/core/cleanup/trash_bin.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/engine/env_guard.py" beforeDir="false" afterPath="$PROJECT_DIR$/core/engine/env_guard.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/engine/request_builder.py" beforeDir="false" afterPath="$PROJECT_DIR$/core/engine/request_builder.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/engine/yaml_loader.py" beforeDir="false" afterPath="$PROJECT_DIR$/core/engine/yaml_loader.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/mock/mock_server.py" beforeDir="false" afterPath="$PROJECT_DIR$/core/mock/mock_server.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/reporter/quality_reporter.py" beforeDir="false" afterPath="$PROJECT_DIR$/core/reporter/quality_reporter.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/strategy/incremental_runner.py" beforeDir="false" afterPath="$PROJECT_DIR$/core/strategy/incremental_runner.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/fragments/admin_login.yaml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/fragments/get_token.yaml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/fragments/logistics_login.yaml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/mocks/payment_gateway.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/mocks/sms_service.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/schemas/check_inventory_response.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/schemas/check_logistics_response.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/schemas/cost_bill_response.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/schemas/goods_detail_response.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/schemas/goods_list_response.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/schemas/inventory_push_response.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/schemas/login_response.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/schemas/logistics_login_response.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/schemas/logistics_response.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/schemas/material_info_response.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/schemas/measure_push_response.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/schemas/order_create_response.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/schemas/order_response.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/schemas/shopping_cart_response.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/schemas/user_response.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/docker/Dockerfile" beforeDir="false" afterPath="$PROJECT_DIR$/docker/Dockerfile" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docker/docker-compose.yml" beforeDir="false" afterPath="$PROJECT_DIR$/docker/docker-compose.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docker/mock-server.Dockerfile" beforeDir="false" afterPath="$PROJECT_DIR$/docker/mock-server.Dockerfile" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/architecture.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/architecture.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/ci-integration.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/ci-integration.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/mock-guide.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/mock-guide.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/yaml-syntax.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/yaml-syntax.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/run.py" beforeDir="false" afterPath="$PROJECT_DIR$/run.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/dry_run.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/dry_run.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/generate_mock.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/generate_mock.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/init_yaml.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/init_yaml.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/quality_gate.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/quality_gate.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/testcases/conftest.py" beforeDir="false" afterPath="$PROJECT_DIR$/testcases/conftest.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/testcases/ecommerce/user_login.yaml" beforeDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -15,6 +72,11 @@
     </option>
   </component>
   <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="master" />
+      </map>
+    </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
   <component name="GitHubPullRequestSearchHistory">{
@@ -23,12 +85,22 @@
     &quot;assignee&quot;: &quot;flyingfish2510&quot;
   }
 }</component>
-  <component name="GithubPullRequestsUISettings">{
-  &quot;selectedUrlAndAccountId&quot;: {
-    &quot;url&quot;: &quot;https://github.com/flyingfish2510/API_TEST.git&quot;,
-    &quot;accountId&quot;: &quot;13bc52b6-1026-4065-a4db-6296cdc06691&quot;
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/flyingfish2510/API_TEST.git",
+    "accountId": "13bc52b6-1026-4065-a4db-6296cdc06691"
+  },
+  "recentNewPullRequestHead": {
+    "server": {
+      "useHttp": false,
+      "host": "github.com",
+      "port": null,
+      "suffix": null
+    },
+    "owner": "flyingfish2510",
+    "repository": "API_TEST"
   }
-}</component>
+}]]></component>
   <component name="McpProjectServerCommands">
     <commands />
     <urls />
@@ -45,19 +117,19 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;Python.run.executor&quot;: &quot;Run&quot;,
-    &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
-    &quot;last_opened_file_path&quot;: &quot;D:/DeepSeekTest/API_TEST&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "Python.run.executor": "Run",
+    "RunOnceActivity.MCP Project settings loaded": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "git-widget-placeholder": "develop 上的 #1",
+    "last_opened_file_path": "D:/DeepSeekTest/API_TEST",
+    "settings.editor.selected.configurable": "com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="MoveFile.RECENT_KEYS">
       <recent name="E:\API_TEST\core\plugins" />
@@ -149,7 +221,15 @@
       <option name="project" value="LOCAL" />
       <updated>1793513390186</updated>
     </task>
-    <option name="localTasksCounter" value="6" />
+    <task id="LOCAL-00006" summary="接口自动化测试">
+      <option name="closed" value="true" />
+      <created>1795843672967</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1795843672968</updated>
+    </task>
+    <option name="localTasksCounter" value="7" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">

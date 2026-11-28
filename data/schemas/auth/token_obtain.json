@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TokenObtainPair",
+  "description": "POST /api/v1/auth/token/ 的 200 响应：JWT 双 Token",
+  "type": "object",
+  "required": ["access", "refresh"],
+  "properties": {
+    "access": {
+      "type": "string",
+      "minLength": 20,
+      "description": "access token（read-only），用于 Authorization: Bearer"
+    },
+    "refresh": {
+      "type": "string",
+      "minLength": 20,
+      "description": "refresh token（read-only），用于 /auth/token/refresh/"
+    }
+  },
+  "additionalProperties": true
+}

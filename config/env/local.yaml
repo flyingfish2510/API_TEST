@@ -1,68 +1,59 @@
 # ============================================================
 # config/env/local.yaml
-# 本地调试环境配置
+# 本地开发调试环境配置
 #
-# 使用场景：开发者在自己电脑上启动 flaskServer.exe 后进行自测
-# 启动命令：python run.py --env=local
+# 使用场景：开发者在本机启动被测服务后自测
+# 特性：DEBUG 日志、允许读写、可启用 Mock
 # ============================================================
 
 # ---------- 环境元信息 ----------
 env_name: local
-description: "本地开发调试环境（默认连接 flaskServer）"
+description: "本地开发调试环境（连接本机被测服务）"
 
 # ---------- API 基础配置 ----------
 api:
-  base_url: "http://127.0.0.1:8787"      # flaskServer 默认启动地址
-  timeout: 10                            # 本地服务响应快，超时可设短
-  verify_ssl: false                      # 本地一般用 http，无需验证 SSL
-  retry_times: 0                         # 本地调试不重试，以便快速定位问题
+  base_url: "http://127.0.0.1:8000"       # 本机被测服务（Django runserver 默认端口）
+  prefix: "/api/v1"
+  timeout: 30
+  verify_ssl: false
+  retry_times: 0
+  read_only: false
 
 # ---------- 数据库配置 ----------
-# 说明：本地一般连测试库或本机 MySQL，也可以留空（不执行 DB 断言）
 database:
-  enabled: false                         # 本地调试默认不连库，避免依赖
+  enabled: false
   host: "127.0.0.1"
   port: 3306
   user: "root"
   password: "root"
-  db_name: "ecommerce_local"
+  db_name: ""
   charset: "utf8mb4"
 
 # ---------- Redis 配置 ----------
 redis:
-  enabled: false                         # 本地调试默认不用 Redis
+  enabled: false
   host: "127.0.0.1"
   port: 6379
   db: 0
 
 # ---------- 账号体系 ----------
-# 本地 flaskServer 一般预置了默认测试账号
 accounts:
-  admin:
-    username: "test01"                   # 电商后台管理员（默认测试账号）
-    password: "admin123"
+  admin:                                   # 正向用例账号（本机开发库需存在该账号）
+    username: "admin"
+    password: "admin12345"
 
-  logistics:
-    username: "logistics_test"           # 物流系统账号
-    password: "admin123"
-
-  prod_readonly:
-    username: "readonly_user"            # 本地不会用到，占位
-    password: "readonly_pwd"
+  invalid:                                 # 负向用例专用：密码故意错误
+    username: "admin"
+    password: "wrong_password_for_negative_case"
 
 # ---------- 认证接口配置 ----------
 auth:
-  ecommerce_login:
-    url: "/dar/user/login"                          # 电商登录路径
-    content_type: "application/x-www-form-urlencoded;charset=UTF-8"
-    token_jsonpath: "$.token"                        # 从响应中提取 token 的 JSONPath
-    expire_seconds: 3600                             # Token 有效期（秒）
-
-  logistics_login:
-    url: "/api/user/login"                           # 物流登录路径
-    content_type: "application/json"
-    cookie_jsonpath: ""                              # 依赖 Set-Cookie，不需要 JSON 提取
-    expire_seconds: 1800
+  jwt:
+    url: "/api/v1/auth/token/"
+    token_jsonpath: "$.access"
+    refresh_jsonpath: "$.refresh"
+    expire_seconds: 300
+    readonly_account: false
 
 # ---------- 执行策略 ----------
 execution:
@@ -81,14 +72,15 @@ logging:
 # ---------- 安全开关 ----------
 safety:
   is_production: false
-  allow_write_operations: true           # 本地允许写操作（下单、删除等）
+  allow_write_operations: true           # 本地允许写操作
   forbidden_methods: []                  # 本地不拦截任何方法
   forbidden_urls: []
+  high_risk_urls: []
 
 # ---------- Mock 服务 ----------
 mock:
   enabled: true                          # 本地可启用 Mock（用于模拟第三方）
-  port: 8788                             # Mock 服务端口（避免与 flaskServer 冲突）
+  port: 8788                             # Mock 服务端口（避免与被测服务冲突）
   rules_dir: "data/mocks"
 
 # ---------- 快照对比 ----------
