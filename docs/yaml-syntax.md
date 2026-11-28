@@ -27,7 +27,7 @@
         username: "{{env.accounts.admin.username}}"
         password: "{{env.accounts.admin.password}}"
     extract:              # 从响应中提取变量
-      access_token: "$.access"
+      bearerToken: "$.access"
     validate:             # 断言列表
       - eq: ["status_code", 200]
       - not_null: ["$.access"]

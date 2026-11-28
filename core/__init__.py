@@ -7,11 +7,10 @@ core/__init__.py
 聚合导出：
     - 核心执行引擎（YamlRunner, YamlLoader 等）
     - 断言引擎（AssertFactory 及 6 大断言器）
-    - 数据契约（RequestConfig, CaseResult 等 Pydantic 模型）
     - 数据回收（TrashBin）
     - 外部打桩（MockServer, MockLoader）
-    - 报告装配（AllureAttacher）
-    - 执行策略（RetryPolicy, IncrementalRunner）
+    - 报告装配（AllureAttacher / AllureEnvWriter）
+    - 执行策略（IncrementalRunner）
 
 使用示例：
     from core import YamlRunner, AssertFactory, TrashBin
@@ -44,20 +43,6 @@ from .assertions import (
     PerfAssert,
 )
 
-# ============================================================
-# 3. 数据契约层
-# ============================================================
-from .models import (
-    HttpMethod,
-    RequestConfig,
-    ExtractRule,
-    AssertRule,
-    TestStep,
-    ResponseData,
-    AssertResult,
-    CaseResult,
-    CaseStatus,
-)
 
 # ============================================================
 # 4. 数据回收层
@@ -84,15 +69,12 @@ from .reporter import (
     AllureAttacher,
     AllureEnvWriter,
     write_allure_env,
-    HistoryManager,
 )
 
 # ============================================================
 # 7. 执行策略层
 # ============================================================
 from .strategy import (
-    RetryPolicy,
-    is_retryable_exception,
     IncrementalRunner,
     ModuleMapping,
 )
@@ -123,16 +105,6 @@ __all__ = [
     "SnapshotAssert",
     "PerfAssert",
 
-    # --- Models ---
-    "HttpMethod",
-    "RequestConfig",
-    "ExtractRule",
-    "AssertRule",
-    "TestStep",
-    "ResponseData",
-    "AssertResult",
-    "CaseResult",
-    "CaseStatus",
 
     # --- Cleanup ---
     "TrashBin",
@@ -148,11 +120,8 @@ __all__ = [
     "AllureAttacher",
     "AllureEnvWriter",
     "write_allure_env",
-    "HistoryManager",
 
     # --- Strategy ---
-    "RetryPolicy",
-    "is_retryable_exception",
     "IncrementalRunner",
     "ModuleMapping",
 ]

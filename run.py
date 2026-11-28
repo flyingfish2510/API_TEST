@@ -154,6 +154,10 @@ def build_args(argv):
         _ensure_parent(junit_xml)
         rest.append(f"--junitxml={junit_xml}")
 
+    # 6. 默认写入 Allure 结果（用例执行入口），直接 `pytest tests` 不会产生报告数据
+    if not any(arg.startswith("--alluredir") for arg in rest):
+        rest.append("--alluredir=reports/allure-results")
+
     if ci and "-q" not in rest and "--quiet" not in rest:
         rest.append("-q")
 

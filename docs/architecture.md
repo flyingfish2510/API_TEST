@@ -24,9 +24,9 @@
 │          Faker / DB / Utils / Exceptions）                   │
 │          config/（多环境 YAML + 环境变量覆盖）                 │
 ├─────────────────────────────────────────────────────────────┤
-│  支撑层   core/assertions（7 类断言）  core/strategy（重试/增量）│
-│          core/cleanup（TrashBin）  core/reporter（质量报告）   │
-│          core/mock（本地 Mock Server） core/models（Pydantic）  │
+│  支撑层   core/assertions（7 类断言）  core/strategy（增量执行）  │
+│          core/cleanup（TrashBin）  core/reporter（Allure 附件）   │
+│          core/mock（本地 Mock Server）                        │
 └─────────────────────────────────────────────────────────────┘
 ```
 

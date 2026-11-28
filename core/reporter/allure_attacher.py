@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 _SENSITIVE_FIELDS = {
     "password", "passwd", "pwd", "token", "secret",
     "authorization", "cookie", "session", "sessionid",
-    "access_token", "refresh_token", "private_key",
+    "private_key",
     "creditidentifier", "idcard", "id_card",
 }
 

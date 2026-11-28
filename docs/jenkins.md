@@ -79,7 +79,7 @@ docker compose -f docker/jenkins/docker-compose.yml down -v
 API 触发（脚本/CI）：
 
 ```bash
-curl -u admin:ChangeMe_123 -X POST \
+curl -u 'admin:Tqh12!@rt12' -X POST \
   "http://localhost:8081/job/API_TEST/buildWithParameters?ENV=test&CASE_TYPE=api&CASE="
 ```
 

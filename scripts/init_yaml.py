@@ -79,7 +79,7 @@ FIELD_VALUE_MAP = {
 
 # 已知接口的默认断言（按被测系统的接口契约补充，例：）
 #     "/api/v1/auth/token/": {
-#         "extract": {"access_token": "$.access"},
+#         "extract": {"bearerToken": "$.access"},
 #         "assertions": [{"not_null": ["$.access"]}],
 #     },
 INTERFACE_ASSERTIONS = {}
@@ -347,7 +347,7 @@ class YamlGenerator:
         lines.extend([
             "# 如需鉴权，取消下面注释并按实际方式填写：",
             "#     headers:",
-            "#       Authorization: \"Bearer {{access_token}}\"",
+            "#       Authorization: \"Bearer {{bearerToken}}\"",
             "",
         ])
 

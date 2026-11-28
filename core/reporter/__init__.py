@@ -7,7 +7,6 @@ core/reporter/__init__.py
 聚合导出：
     - AllureAttacher：Allure 报告附件管理器（请求/响应/日志/错误）
     - AllureEnvWriter：Allure 环境信息写入器（environment.properties）
-    - HistoryManager：历史趋势数据管理器（复制 history 目录）
 
 使用示例（由 pytest_plugins / YamlRunner 调用）：
     from core.reporter import AllureAttacher, write_allure_env
@@ -34,10 +33,6 @@ from .allure_env_writer import (
     write_allure_env,
 )
 
-# ============================================================
-# 3. 历史趋势管理
-# ============================================================
-from .history_manager import HistoryManager
 
 # ============================================================
 # 4. 质量报告生成
@@ -52,7 +47,6 @@ __all__ = [
     "AllureEnvWriter",
     "write_allure_env",
     # 历史趋势
-    "HistoryManager",
 ]
 
 # 初始化提示日志

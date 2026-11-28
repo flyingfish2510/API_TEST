@@ -21,7 +21,7 @@
     tags: ["smoke", "auth", "token", "refresh", "api", "p0", "ecommerce"]
 
 - setup:
-    - include: "auth_login.yaml"              # 提取 access_token / refresh_token
+    - include: "auth_login.yaml"              # 提取 bearerToken / refresh_token
 
 # ============================================================
 # 场景 1：合法 refresh 换取新 access（正向，P0）
@@ -34,7 +34,7 @@
       json:
         refresh: "{{refresh_token}}"
     extract:
-      refreshed_access_token: "$.access"
+      refreshedBearerToken: "$.access"
     validate:
       - eq: ["status_code", 200]
       - not_null: ["$.access"]

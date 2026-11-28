@@ -8,6 +8,10 @@ def test_shortcut_translated_to_case_type():
     assert "--case-type=scenario" in build_args(["scenario"])
 
 
+def test_default_allure_dir_added():
+    assert "--alluredir=reports/allure-results" in build_args(["api"])
+
+
 def test_ci_adds_report_args():
     args = build_args(["--ci", "api"])
     assert "--alluredir=reports/allure-results" in args

@@ -12,7 +12,7 @@
 #   场景 2  不带任何凭证    → 401
 #   场景 3  伪造 Bearer     → 401
 #
-# 前置：include data/fragments/auth_login.yaml 登录取 access_token。
+# 前置：include data/fragments/auth_login.yaml 登录取 bearerToken。
 # ============================================================
 
 - config:
@@ -21,7 +21,7 @@
     tags: ["smoke", "auth", "user", "api", "p0", "ecommerce"]
 
 - setup:
-    - include: "auth_login.yaml"              # 提取 access_token
+    - include: "auth_login.yaml"              # 提取 bearerToken
 
 # ============================================================
 # 场景 1：携带合法 Bearer Token 获取当前用户（正向，P0）
@@ -32,7 +32,7 @@
       method: GET
       url: "{{env.api.base_url}}{{env.api.prefix}}/auth/me/"
       headers:
-        Authorization: "Bearer {{access_token}}"
+        Authorization: "Bearer {{bearerToken}}"
     extract:
       current_user_id: "$.id"
       current_username: "$.username"

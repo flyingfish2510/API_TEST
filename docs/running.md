@@ -112,7 +112,7 @@ python run.py api --allure-report=reports/allure-report --clean-reports
 
 ## 六、注意
 
-- `pytest.ini` 的 `addopts` 已带 `--alluredir=reports/allure-results`；`--ci` / `--report-dir` 再传一次时以命令行传的为准。
+- `run.py` 对用例执行默认追加 `--alluredir=reports/allure-results`（`--report-dir` / `--ci` 可覆盖）；直接用 `pytest testcases` 不会生成 Allure 结果。
 - CI 上先跑 `scripts/health_check.py` 探活，再执行用例，可区分「环境不可达(3)」与「业务失败(1)」。
 - 生产巡检必须带 `--readonly`，并确保 `config/env/prod.yaml` 的只读白名单覆盖所用接口。
 

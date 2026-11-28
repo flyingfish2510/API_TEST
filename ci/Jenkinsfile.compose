@@ -30,7 +30,7 @@ pipeline {
     stages {
         stage('Prepare') {
             steps {
-                sh 'rm -rf /ci-artifacts/reports && mkdir -p /ci-artifacts/reports'
+                sh 'rm -rf /ci-artifacts/reports reports/allure-results reports/junit && mkdir -p /ci-artifacts/reports'
                 sh 'cd $PROJECT_DIR && docker version --format "client={{.Client.Version}} server={{.Server.Version}}"'
                 sh 'cd $PROJECT_DIR && docker compose version'
             }

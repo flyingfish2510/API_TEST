@@ -66,7 +66,7 @@ FIELD_PATTERN_MAP = {
     r"name|user_name|username": "测试用户",
     r"amount|price|fee|total": 100.00,
     r"status|state": "SUCCESS",
-    r"token|access_token": "{{$uuid}}",
+    r"token": "{{$uuid}}",
     r"id|user_id|uid": 10001,
     r"url|link": "https://example.com",
     r"^code$|return_code|result_code": "SUCCESS",

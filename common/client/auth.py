@@ -19,7 +19,7 @@ common/client/auth.py
 说明：
     - 账号从 `accounts.<role>` 读取，环境变量命名与 settings 一致：`API_TEST_<ENV>_ACCOUNTS__<ROLE>__USERNAME/PASSWORD`（兼容旧的 `<ENV>_<ROLE>_USER`）
     - 本类只负责「拿 Token 并注入」，用例侧的鉴权一般在 YAML 里通过
-      `Authorization: "Bearer {{access_token}}"` 显式声明，便于逐个场景控制鉴权态
+      `Authorization: "Bearer {{bearerToken}}"` 显式声明，便于逐个场景控制鉴权态
 """
 import os
 import time
@@ -190,7 +190,7 @@ class AuthManager:
         context.set("token", token)
         context.set(f"token_{role}", token)
         if header_name == "Authorization":
-            context.set("access_token", token)
+            context.set("bearerToken", token)
 
     def inject_headers(self, role: str = "admin") -> None:
         """统一注入鉴权信息（当前仅 Bearer Token）"""
