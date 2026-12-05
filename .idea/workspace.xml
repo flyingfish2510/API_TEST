@@ -35,12 +35,12 @@
     &quot;assignee&quot;: &quot;flyingfish2510&quot;
   }
 }</component>
-  <component name="GithubPullRequestsUISettings"><![CDATA[{
-  "selectedUrlAndAccountId": {
-    "url": "https://github.com/flyingfish2510/API_TEST.git",
-    "accountId": "13bc52b6-1026-4065-a4db-6296cdc06691"
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/flyingfish2510/API_TEST.git&quot;,
+    &quot;accountId&quot;: &quot;13bc52b6-1026-4065-a4db-6296cdc06691&quot;
   }
-}]]></component>
+}</component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 8,
   &quot;fromUser&quot;: false
