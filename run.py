@@ -9,7 +9,8 @@ run.py —— 统一执行入口（内部就是 pytest.main，所有 pytest 参�
     python run.py -m api                        # 用 pytest marker 选（可布尔组合）
     python run.py api --case=token_obtain       # 只跑指定接口
     python run.py api --env=uat -x -v           # 调试：遇错即停、详细输出
-    python run.py api --allure-report           # 跑完生成 Allure HTML（默认 reports/allure-report）
+    python run.py api                           # 本地默认跑完自动生成 reports/allure-report
+    python run.py api --no-allure-report        # 关闭本地自动生成 HTML
     python run.py api --clean-reports           # 先清空 reports/allure-results 与 reports/junit
 
 CI（产出报告，供 Jenkins 归档 / 质量门禁消费）：
@@ -165,13 +166,18 @@ def build_args(argv):
 
 
 def _extract_extra_flags(argv):
-    """提取本地报告相关参数（不传给 pytest），返回 (pytest 参数, allure 输出目录, 是否清理)"""
+    """提取本地报告相关参数（不传给 pytest），返回 (pytest 参数, allure 输出目录, 是否清理, 是否禁用自动报告)"""
     args = []
     allure_report = None
     clean = False
+    no_allure_report = False
     index = 0
     while index < len(argv):
         arg = argv[index]
+        if arg == "--no-allure-report":
+            no_allure_report = True
+            index += 1
+            continue
         if arg == "--clean-reports":
             clean = True
             index += 1
@@ -189,7 +195,24 @@ def _extract_extra_flags(argv):
             continue
         args.append(arg)
         index += 1
-    return args, allure_report, clean
+    return args, allure_report, clean, no_allure_report
+
+
+def _resolve_allure_report(argv, allure_report, no_allure_report):
+    """
+    计算本次是否生成 HTML：
+        --allure-report[=DIR]  显式指定，优先
+        --no-allure-report     关闭
+        --ci                   交给 Jenkins，本地不自动生成
+        其他本地运行           默认 reports/allure-report
+    """
+    if no_allure_report:
+        return None
+    if allure_report:
+        return allure_report
+    if "--ci" in argv:
+        return None
+    return "reports/allure-report"
 
 
 def _clean_previous_reports():
@@ -230,15 +253,18 @@ def _generate_allure_report(results_dir, out_dir):
 
 
 if __name__ == "__main__":
-    argv, allure_report, clean = _extract_extra_flags(sys.argv[1:])
+    argv, allure_report, clean, no_allure_report = _extract_extra_flags(sys.argv[1:])
     pytest_args = build_args(argv)
     if clean:
         _clean_previous_reports()
     exit_code = pytest.main(pytest_args)
-    if allure_report:
+    report_dir_to_generate = _resolve_allure_report(
+        argv, allure_report, no_allure_report
+    )
+    if report_dir_to_generate:
         results_dir = next(
             (arg.split("=", 1)[1] for arg in pytest_args if arg.startswith("--alluredir=")),
             "reports/allure-results",
         )
-        _generate_allure_report(results_dir, allure_report)
+        _generate_allure_report(results_dir, report_dir_to_generate)
     sys.exit(exit_code)

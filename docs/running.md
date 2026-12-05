@@ -84,16 +84,20 @@ Jenkins 侧通过 `CASE_TYPE` / `CASE` 参数选择类型，参数说明与流�
 
 > `--tag` 与显式 `-m` 同时出现时会合并为 `(原表达式) and (tag 表达式)`。
 
-本地生成 Allure HTML（无需 Jenkins）：
+本地 Allure HTML（无需 Jenkins）：
 
 ```bash
-# 跑完自动生成到 reports/allure-report
-python run.py api --allure-report
+# 本地默认：跑完自动生成到 reports/allure-report
+python run.py api
 
 # 指定输出目录，并先清空上一次的结果/JUnit
 python run.py api --allure-report=reports/allure-report --clean-reports
+
+# 只跑用例，不生成 HTML（CI 或快速调试）
+python run.py api --no-allure-report
 ```
 
+- 本地默认自动生成；`--ci` 模式不自动生成（由 Jenkins Allure 插件生成）
 - 需要本机已安装 `allure` 命令（在 PATH 中），或设置 `ALLURE_HOME` 指向 Allure 解压目录
 - 报告生成失败不会改变用例退出码，只打印 WARN
 - `--clean-reports` 只清理 `reports/allure-results` 与 `reports/junit`，不删用例与日志

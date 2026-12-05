@@ -66,6 +66,19 @@ python run.py --ci --env=test --case-type=api \
     --report-dir=reports/allure-results-mr --junit-dir=reports/junit/mr
 ```
 
+本地运行默认会写 Allure 原始结果并生成 HTML：
+
+```bash
+python run.py api --env=test
+# 原始结果：reports/allure-results
+# HTML 报告：reports/allure-report/index.html
+
+python run.py api --no-allure-report   # 只跑用例，不生成 HTML
+python run.py api --clean-reports      # 先清空上一次结果
+```
+
+> 需要本机有 `allure` 命令，或设置 `ALLURE_HOME`；`--ci` 模式不自动生成 HTML（由 Jenkins Allure 插件生成）。
+
 本地与 CI 的完整参数、超时、退出码说明见 [docs/running.md](docs/running.md)。
 
 ## 框架单测

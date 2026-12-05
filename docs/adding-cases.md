@@ -158,7 +158,7 @@ pytest --collect-only -q testcases/ecommerce/api/product/product_list.yaml
 python run.py api --env=test --case=product_list -q
 
 # 跑完生成本地 Allure HTML
-python run.py api --env=test --case=product_list --allure-report
+python run.py api --env=test --case=product_list   # 默认生成 reports/allure-report
 ```
 
 Jenkins：

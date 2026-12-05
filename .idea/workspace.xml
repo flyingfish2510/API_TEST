@@ -4,11 +4,10 @@
     <list default="true" id="e2d4e193-308f-477a-bf97-4c5207fb623e" name="更改" comment="接口自动化测试">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/config/env/test.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/config/env/test.yaml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/config/env/uat.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/config/env/uat.yaml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/core/engine/yaml_runner.py" beforeDir="false" afterPath="$PROJECT_DIR$/core/engine/yaml_runner.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/docs/ci-integration.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/ci-integration.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/docs/yaml-syntax.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/yaml-syntax.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/adding-cases.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/adding-cases.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/running.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/running.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/run.py" beforeDir="false" afterPath="$PROJECT_DIR$/run.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/test_run_args.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/test_run_args.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -219,7 +218,15 @@
       <option name="project" value="LOCAL" />
       <updated>1795870225714</updated>
     </task>
-    <option name="localTasksCounter" value="14" />
+    <task id="LOCAL-00014" summary="接口自动化测试">
+      <option name="closed" value="true" />
+      <created>1796455010993</created>
+      <option name="number" value="00014" />
+      <option name="presentableId" value="LOCAL-00014" />
+      <option name="project" value="LOCAL" />
+      <updated>1796455010993</updated>
+    </task>
+    <option name="localTasksCounter" value="15" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
