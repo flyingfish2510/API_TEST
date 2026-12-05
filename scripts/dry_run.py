@@ -380,6 +380,10 @@ class DryRunChecker:
         # 2. request 检查
         request = test.get("request")
         if not request:
+            # 允许「纯变量步骤」：只有 variables、没有 request（造数/设置上下文）
+            if test.get("variables"):
+                self._check_variables(test["variables"], result, f"test[{idx}].variables")
+                return
             result.add_issue("ERROR", f"test[{idx}] 缺少 request 字段")
             return
 

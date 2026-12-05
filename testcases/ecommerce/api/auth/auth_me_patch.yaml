@@ -1,0 +1,230 @@
+# ============================================================
+# testcases/ecommerce/api/auth/auth_me_patch.yaml
+# 类型：单接口用例（一个文件只覆盖一个接口的多个场景）
+# 接口：PATCH /api/v1/auth/me/        （E-commerce API → v1_auth_me_partial_update）
+#
+# 接口契约 UserRequest（部分更新）：
+#   email:      oneOf -> 合法 email 字符串（maxLength 254）
+#                       或空字符串（maxLength 0，用于清空邮箱）
+#   first_name: maxLength 150
+#   last_name:  maxLength 150
+#
+# PATCH 与 PUT 的差异：PATCH 只更新请求体中出现的字段，
+# 未出现的字段保持原值；本文件专门覆盖这一语义。
+#
+# 本文件覆盖：
+#   场景 1 同时更新 email(254)/first(150)/last(150) → 200
+#   场景 2 只传 first_name，其余字段保持不变        → 200
+#   场景 3 email 为空字符串（允许清空）              → 200
+#   场景 4 email 非空但格式非法                     → 400
+#   场景 5 first_name 151                           → 400
+#   场景 6 last_name 151                            → 400
+#   场景 7 email 255                                → 400
+#   场景 8 未携带 Token                              → 401
+#   场景 9 伪造 Token                                → 401
+#
+# 前置：登录并读取当前资料，teardown 恢复，避免污染 admin 账号。
+# ============================================================
+
+- config:
+    name: "电商-认证-部分更新当前用户资料"
+    priority: "P1"
+    tags: ["auth", "user", "api", "p1", "ecommerce"]
+
+- setup:
+    - include: "auth_login.yaml"
+
+    - test:
+        name: "[前置] 读取当前资料（用于 teardown 恢复）"
+        request:
+          method: GET
+          url: "{{env.api.base_url}}{{env.api.prefix}}/auth/me/"
+          headers:
+            Authorization: "Bearer {{bearerToken}}"
+        extract:
+          orig_email: "$.email"
+          orig_first_name: "$.first_name"
+          orig_last_name: "$.last_name"
+        validate:
+          - eq: ["status_code", 200]
+
+    - test:
+        name: "[前置] 生成边界值"
+        variables:
+          # 254 = 64(local) + 1(@) + 63 + 1(.) + 63 + 1(.) + 61
+          new_email: "{{faker.call('pystr', 64, 64)}}@{{faker.call('pystr', 63, 63)}}.{{faker.call('pystr', 63, 63)}}.{{faker.call('pystr', 61, 61)}}"
+          # 255 = 64 + 1 + 63 + 1 + 63 + 1 + 62
+          over_email: "{{faker.call('pystr', 64, 64)}}@{{faker.call('pystr', 63, 63)}}.{{faker.call('pystr', 63, 63)}}.{{faker.call('pystr', 62, 62)}}"
+          new_first_name: "{{faker.call('pystr', 150, 150)}}"
+          partial_first_name: "PatchFirst"
+          over_first_name: "{{faker.call('pystr', 151, 151)}}"
+          new_last_name: "{{faker.call('pystr', 150, 150)}}"
+          over_last_name: "{{faker.call('pystr', 151, 151)}}"
+
+# ============================================================
+# 场景 1：PATCH 同时更新三个字段 → 200
+# ============================================================
+- test:
+    name: "场景1 PATCH 合法 email(254) + 姓名 150/150"
+    request:
+      method: PATCH
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/me/"
+      headers:
+        Authorization: "Bearer {{bearerToken}}"
+      json:
+        email: "{{new_email}}"
+        first_name: "{{new_first_name}}"
+        last_name: "{{new_last_name}}"
+    validate:
+      - eq: ["status_code", 200]
+      - eq: ["$.email", "{{new_email}}"]
+      - eq: ["$.first_name", "{{new_first_name}}"]
+      - eq: ["$.last_name", "{{new_last_name}}"]
+      - schema: "auth/user.json"
+
+# ============================================================
+# 场景 2：只传 first_name，验证其余字段保持不变
+# ============================================================
+- test:
+    name: "场景2 只更新 first_name，email/last_name 保持场景1的值"
+    request:
+      method: PATCH
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/me/"
+      headers:
+        Authorization: "Bearer {{bearerToken}}"
+      json:
+        first_name: "{{partial_first_name}}"
+    validate:
+      - eq: ["status_code", 200]
+      - eq: ["$.first_name", "{{partial_first_name}}"]
+      - eq: ["$.email", "{{new_email}}"]
+      - eq: ["$.last_name", "{{new_last_name}}"]
+
+# ============================================================
+# 场景 3：PATCH email 空字符串 → 200（清空邮箱）
+# ============================================================
+- test:
+    name: "场景3 PATCH email 为空字符串应允许（清空邮箱）"
+    request:
+      method: PATCH
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/me/"
+      headers:
+        Authorization: "Bearer {{bearerToken}}"
+      json:
+        email: ""
+    validate:
+      - eq: ["status_code", 200]
+      - eq: ["$.email", ""]
+
+# ============================================================
+# 场景 4：email 非空但格式非法 → 400
+# ============================================================
+- test:
+    name: "场景4 PATCH email 非空但格式非法应返回 400"
+    request:
+      method: PATCH
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/me/"
+      headers:
+        Authorization: "Bearer {{bearerToken}}"
+      json:
+        email: "not-an-email"
+    validate:
+      - eq: ["status_code", 400]
+      - not_null: ["$.error.details.email"]
+
+# ============================================================
+# 场景 5：first_name 超长 → 400
+# ============================================================
+- test:
+    name: "场景5 PATCH first_name 超过 150 字符应返回 400"
+    request:
+      method: PATCH
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/me/"
+      headers:
+        Authorization: "Bearer {{bearerToken}}"
+      json:
+        first_name: "{{over_first_name}}"
+    validate:
+      - eq: ["status_code", 400]
+      - not_null: ["$.error.details.first_name"]
+
+# ============================================================
+# 场景 6：last_name 超长 → 400
+# ============================================================
+- test:
+    name: "场景6 PATCH last_name 超过 150 字符应返回 400"
+    request:
+      method: PATCH
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/me/"
+      headers:
+        Authorization: "Bearer {{bearerToken}}"
+      json:
+        last_name: "{{over_last_name}}"
+    validate:
+      - eq: ["status_code", 400]
+      - not_null: ["$.error.details.last_name"]
+
+# ============================================================
+# 场景 7：email 超长 → 400
+# ============================================================
+- test:
+    name: "场景7 PATCH email 超过 254 字符应返回 400"
+    request:
+      method: PATCH
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/me/"
+      headers:
+        Authorization: "Bearer {{bearerToken}}"
+      json:
+        email: "{{over_email}}"
+    validate:
+      - eq: ["status_code", 400]
+      - not_null: ["$.error.details.email"]
+
+# ============================================================
+# 场景 8：未携带 Token → 401
+# ============================================================
+- test:
+    name: "场景8 未携带 Token 应返回 401"
+    request:
+      method: PATCH
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/me/"
+      json:
+        first_name: "{{partial_first_name}}"
+    validate:
+      - eq: ["status_code", 401]
+      - not_null: ["$.error.code"]
+
+# ============================================================
+# 场景 9：伪造 Token → 401
+# ============================================================
+- test:
+    name: "场景9 伪造 Token 应返回 401"
+    request:
+      method: PATCH
+      url: "{{env.api.base_url}}{{env.api.prefix}}/auth/me/"
+      headers:
+        Authorization: "Bearer invalid.token.value"
+      json:
+        first_name: "{{partial_first_name}}"
+    validate:
+      - eq: ["status_code", 401]
+      - not_null: ["$.error.code"]
+
+# ============================================================
+# 后置：恢复 admin 原始资料（PATCH 只传三个原始字段）
+# （断言 200；清理失败只记录，不改变主用例结果）
+# ============================================================
+- teardown:
+    - test:
+        name: "[清理] 恢复 admin 原始资料"
+        request:
+          method: PATCH
+          url: "{{env.api.base_url}}{{env.api.prefix}}/auth/me/"
+          headers:
+            Authorization: "Bearer {{bearerToken}}"
+          json:
+            email: "{{orig_email}}"
+            first_name: "{{orig_first_name}}"
+            last_name: "{{orig_last_name}}"
+        validate:
+          - eq: ["status_code", 200]
