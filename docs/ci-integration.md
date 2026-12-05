@@ -12,7 +12,7 @@
 |---|---|
 | Prepare | 清理 `/ci-artifacts/reports`，检查 docker / compose |
 | Build Runner Image | 按源码 hash 判断，未变化时跳过；变化时 `docker compose build`（国内源） |
-| Framework Unit Tests | runner 镜像内 `pytest tests -q`（16 项，离线） |
+| Framework Unit Tests | runner 镜像内 `pytest tests -q`（22 项，离线） |
 | Run Tests | `docker compose run --rm -T -e CASE_TYPE=... -e CASE=... api-test` |
 | Post | JUnit + Allure 发布，归档 `reports/**` |
 

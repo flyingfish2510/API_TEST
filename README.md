@@ -71,8 +71,13 @@ python run.py --ci --env=test --case-type=api \
 ## 框架单测
 
 ```bash
-pytest tests -q      # 16 项，离线运行
-```n
+pytest tests -q      # 22 项，离线运行
+```
+
+## 新增用例
+
+单接口用例、场景用例的目录、模板、校验与运行步骤见 [docs/adding-cases.md](docs/adding-cases.md)。
+
 ## 目录约定
 
 ```

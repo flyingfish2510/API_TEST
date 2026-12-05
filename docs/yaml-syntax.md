@@ -2,6 +2,8 @@
 
 本框架以 YAML 为一等公民，测试人员**只写 YAML、不写代码**。一个用例文件是「YAML 列表」，每个元素只能是 `config` / `setup` / `test` / `teardown` 之一。
 
+> 新增用例的完整步骤（目录、模板、校验、运行）见 [adding-cases.md](adding-cases.md)。
+
 ## 一、基本结构
 
 ```yaml
@@ -53,6 +55,8 @@
 | `jsonpath.` | `{{jsonpath.last('$.data.id')}}` | 从上一次响应提取 |
 
 > **整串单占位符**会保留原始类型（`"{{...}}"` 返回 int/dict 而非字符串）。
+
+> `teardown` 中单步清理失败默认**继续执行后续清理**（`cleanup.continue_on_error: true`），失败信息写入日志与 Allure；设为 `false` 则恢复遇错即停。
 
 ### 无命名空间
 直接写 `{{token}}` 等价于读取上下文变量，例如 setup 中 `variables` 注入的 `test_username`。

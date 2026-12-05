@@ -106,6 +106,8 @@ snapshot:
 # ---------- 数据清理 ----------
 cleanup:
   enabled: true
+  # teardown 中单步清理失败后是否继续执行后续清理（默认 true）
+  continue_on_error: true
   strategy: "reverse_order"
   ignore_errors: true
   report_file: "reports/artifacts/cleanup-uat.json"

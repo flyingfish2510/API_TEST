@@ -73,7 +73,7 @@ class YamlRunner:
                 cls._run_phase(case_data.get("steps", []), api_client, "test")
 
             with allure.step("Phase 3: Teardown 后置清理"):
-                cls._run_phase(case_data.get("teardown", []), api_client, "teardown")
+                cls._run_phase(case_data.get("teardown", []), api_client, "teardown", continue_on_error=cls._continue_teardown_on_error())
 
             elapsed = round(time.time() - start_time, 2)
             logger.info(f"✅ 用例执行完成: {case_name} (耗时 {elapsed}s)")
@@ -87,7 +87,7 @@ class YamlRunner:
             if case_data.get("teardown"):
                 with allure.step("Phase 3: Teardown (失败后兜底清理)"):
                     try:
-                        cls._run_phase(case_data.get("teardown", []), api_client, "teardown")
+                        cls._run_phase(case_data.get("teardown", []), api_client, "teardown", continue_on_error=cls._continue_teardown_on_error())
                     except Exception as te:
                         logger.warning(f"兜底清理失败（忽略）: {te}")
 
@@ -102,6 +102,7 @@ class YamlRunner:
             phase_steps: List[Dict[str, Any]],
             api_client: HttpClient,
             phase_name: str,
+            continue_on_error: bool = False,
     ) -> None:
         """
         执行一个阶段的多个步骤
@@ -134,6 +135,8 @@ class YamlRunner:
             f"[_run_phase] {phase_name} 阶段: 原始 {len(phase_steps)} 项 → 展平后 {len(flat_steps)} 个步骤"
         )
 
+        errors: List[str] = []
+
         for step_data in flat_steps:
             # 严格校验
             if not isinstance(step_data, dict):
@@ -155,7 +158,29 @@ class YamlRunner:
                 )
                 continue
 
-            cls._run_step(step_data, api_client, phase_name)
+            try:
+                cls._run_step(step_data, api_client, phase_name)
+            except Exception as e:
+                # teardown 开启 continue_on_error 时：记录后继续执行后续清理，
+                # 不因为某一条清理失败而跳过其余资源
+                if phase_name != "teardown" or not continue_on_error:
+                    raise
+                step_name = step_data.get("name", "?")
+                logger.warning(
+                    f"[Teardown] 清理步骤失败，继续执行后续清理: {step_name} - {e}"
+                )
+                cls._attach_error("清理失败", e)
+                errors.append(f"{step_name}: {e}")
+
+        if errors:
+            logger.warning(
+                f"[Teardown] 共有 {len(errors)} 个清理步骤失败（已继续执行其余清理）"
+            )
+            allure.attach(
+                "\n".join(errors),
+                name="Teardown Failures",
+                attachment_type=allure.attachment_type.TEXT,
+            )
 
     # ============================================================
     # 单步执行器（核心）
@@ -365,6 +390,11 @@ class YamlRunner:
     # ============================================================
     # 辅助方法
     # ============================================================
+    @staticmethod
+    def _continue_teardown_on_error() -> bool:
+        """teardown 单步失败后是否继续执行后续清理（默认 true）"""
+        return bool(settings.get("cleanup.continue_on_error", True))
+
     @staticmethod
     def _get_global_headers() -> Dict[str, str]:
         """从 context 读取全局鉴权 Header（如 token）"""
